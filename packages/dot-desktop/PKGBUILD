@@ -14,3 +14,7 @@ sha256sums=('SKIP')
 package() {
   install -Dm644 dot-nouveau-atomic.conf "$pkgdir/etc/modprobe.d/dot-nouveau-atomic.conf"
 }
+
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}

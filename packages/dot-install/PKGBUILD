@@ -14,3 +14,7 @@ sha256sums=('SKIP')
 package() {
   install -Dm755 dot-install -t "$pkgdir/usr/bin"
 }
+
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}

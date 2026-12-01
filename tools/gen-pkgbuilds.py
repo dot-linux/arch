@@ -395,6 +395,14 @@ package() {{
         # created at boot. /Applications is a writable subvolume, /Volumes a tmpfs (ADR 0002); tmpfiles only sets
         # their mode and ACL.
         s = s.replace('package() {', 'package() {\n  install -Dm644 "$srcdir/dot-core.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/dot-core.conf"\n  install -dm2775 "$pkgdir/Applications"\n  install -dm1777 "$pkgdir/Volumes"', 1)
+    if kind in ('meta', 'immutable', 'update', 'install', 'branding', 'fastfetch'):
+        # Made of files of this repository, with nothing upstream to count: the number of
+        # commits keeps the version rising, so that pacman sees a change as an update.
+        s += '''
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}
+'''
     with open(os.path.join(out, 'PKGBUILD'), 'w') as f: f.write(s)
     for fn, text in extra_files.items():
         with open(os.path.join(out, fn), 'w') as f: f.write(text)

@@ -28,6 +28,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The version of the packages made of this repository's files counts its commits.
+          fetch-depth: 0
 
       - name: The generated files are up to date
         # packages/ and build-order come from tools/gen-pkgbuilds.py and files/; a

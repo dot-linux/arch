@@ -22,3 +22,7 @@ package() {
   install -Dm755 41_dot_snapshots -t "$pkgdir/etc/grub.d"
   install -Dm644 org.dot.readonly.policy -t "$pkgdir/usr/share/polkit-1/actions"
 }
+
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}

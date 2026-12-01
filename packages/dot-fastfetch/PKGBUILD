@@ -16,3 +16,7 @@ package() {
   install -Dm644 config.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
   install -Dm644 logo.txt "$pkgdir/usr/share/dot/fastfetch/logo.txt"
 }
+
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}

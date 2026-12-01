@@ -16,3 +16,7 @@ package() {
   install -Dm755 dot-branding "$pkgdir/usr/bin/dot-branding"
   install -Dm644 10-dot-branding.hook -t "$pkgdir/usr/share/libalpm/hooks"
 }
+
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}

@@ -15,3 +15,7 @@ package() {
   install -Dm755 dot-update -t "$pkgdir/usr/bin"
   install -Dm644 org.dot.update.policy -t "$pkgdir/usr/share/polkit-1/actions"
 }
+
+pkgver() {
+  printf '1.0.r%s' "$(git -C "$startdir" rev-list --count HEAD)"
+}
