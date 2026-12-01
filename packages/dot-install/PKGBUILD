@@ -1,0 +1,16 @@
+# Maintainer: Dot
+pkgname=dot-install
+pkgver=1.0
+pkgrel=1
+pkgdesc='Installs Dot on a disk or into an image: GPT, btrfs subvolumes of ADR 0002, GRUB for BIOS and UEFI, the Dot desktop'
+arch=(any)
+url='https://github.com/dot-linux/arch'
+license=('BSD-3-Clause')
+depends=('arch-install-scripts' 'btrfs-progs' 'dosfstools' 'gptfdisk' 'util-linux' 'grub' 'pacman' 'coreutils')
+options=('!debug')
+source=(dot-install)
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 dot-install -t "$pkgdir/usr/bin"
+}

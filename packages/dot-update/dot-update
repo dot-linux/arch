@@ -7,8 +7,14 @@
 #                                 repositories first, without touching the system
 #                                 package lists (like checkupdates)
 #   dot-update lookup NAME        installed | available | unavailable
-#   dot-update apply              installs every pending update (root)
-#   dot-update install NAME       installs one package and what it needs (root)
+#   dot-update apply [--cancel-on-eof]
+#                                 installs every pending update (root)
+#   dot-update install [--cancel-on-eof] NAME
+#                                 installs one package and what it needs (root)
+#
+# --cancel-on-eof: the caller cannot signal a root process, so it closes this
+# program's standard input to stop the transaction. That works while it is
+# downloading; once packages are being installed it is no longer interrupted.
 #
 # Today an update is a pacman transaction through the wrapper of dot-immutable
 # (it opens /usr, takes a snapshot and locks it again). ADR 0003 replaces `apply`
@@ -21,6 +27,7 @@
 #   phase    downloading|installing     (apply, install)
 #   progress N                          0 to 100 within the phase (apply, install)
 #   error    TEXT                       the package manager's message
+#   cancelled                           stopped on request (exit status 130)
 # Exit status 0 when it went through; SIGTERM stops a running transaction.
 set -u
 export LC_ALL=C
@@ -86,11 +93,19 @@ cmd_lookup() {
 # Runs pacman with the arguments, turns its output into phase and progress
 # records, and ends with its exit status.
 run_transaction() {
+  local cancel_on_eof=$1; shift
   [[ $EUID == 0 ]] || { emit error "dot-update needs to run as root for this"; return 1; }
-  local total=0 done_count=0 installed=0 phase= line last= rc errors=
+  local total=0 done_count=0 installed=0 phase= line last= rc errors= watcher=
   exec 3< <("$pacman" "$@" --noconfirm --noprogressbar 2>&1)
   local pid=$!
-  trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+  # A transaction that is installing packages is not interrupted.
+  local cancelled=0
+  trap '[[ $phase == installing ]] || { cancelled=1; kill -TERM "$pid" 2>/dev/null; }' TERM INT
+  if (( cancel_on_eof )); then
+    local main=$$
+    ( cat >/dev/null; kill -TERM "$main" 2>/dev/null ) &
+    watcher=$!
+  fi
   while IFS= read -r line <&3 || [[ -n $line ]]; do
     case $line in
       'Packages ('*)
@@ -119,6 +134,8 @@ run_transaction() {
   exec 3<&-
   wait "$pid"; rc=$?
   trap - TERM INT
+  [[ -n $watcher ]] && kill "$watcher" 2>/dev/null
+  if (( cancelled )); then emit cancelled ""; return 130; fi
   if (( rc != 0 )); then emit error "${errors:-pacman failed with status $rc}"; return "$rc"; fi
   (( installed )) && emit progress 100
   return 0
@@ -127,9 +144,12 @@ run_transaction() {
 case ${1:-} in
   list) shift; cmd_list "$@" ;;
   lookup) shift; cmd_lookup "$@" ;;
-  apply) run_transaction -Syu ;;
+  apply)
+    shift; eof=0; [[ ${1:-} == --cancel-on-eof ]] && eof=1
+    run_transaction "$eof" -Syu ;;
   install)
-    [[ -n ${2:-} ]] || { echo "usage: dot-update install NAME" >&2; exit 2; }
-    run_transaction -S --needed -- "$2" ;;
+    shift; eof=0; [[ ${1:-} == --cancel-on-eof ]] && { eof=1; shift; }
+    [[ -n ${1:-} ]] || { echo "usage: dot-update install [--cancel-on-eof] NAME" >&2; exit 2; }
+    run_transaction "$eof" -S --needed -- "$1" ;;
   *) echo "usage: dot-update list [--refresh] | lookup NAME | apply | install NAME" >&2; exit 2 ;;
 esac

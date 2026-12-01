@@ -1,0 +1,228 @@
+#!/usr/bin/bash
+# dot-install: installs Dot on a disk, or into a disk image, from the `nightly`
+# package repository. The backend of the installer: a graphical one asks the
+# questions and runs this program as root (through polkit), reading its records.
+#
+#   dot-install --target DEVICE|IMAGE --user NAME [options]
+#
+#   --target PATH         a block device (erased: needs --yes) or an image file;
+#                         an image that does not exist is created with --size
+#   --size SIZE           size of a new image, for example 20G (sparse)
+#   --user NAME           the first account, in group wheel (can use sudo)
+#   --password-stdin      the account's password is the first line of standard input
+#   --hostname NAME       default dot
+#   --locale LOCALE       default en_US.UTF-8; --timezone ZONE default UTC
+#   --repo URL            the Dot package repository (default: the nightly release)
+#   --no-firmware         leave linux-firmware out (a virtual machine does not need it)
+#   --serial-console      also send the kernel's messages to ttyS0 (tests)
+#   --swap SIZE           swap file size, default 2G
+#   --package NAME        one more package; repeatable
+#   --yes                 the target block device may be erased
+#
+# What it makes is the layout of ADR 0002: a GPT with a BIOS boot partition, an
+# EFI system partition and one btrfs with the subvolumes @ (the system), @home,
+# @var, @applications, @snapshots and swap, GRUB for BIOS and UEFI, and the Dot
+# desktop with the read-only lock of dot-immutable.
+#
+# Output, on standard output, one record per line, fields separated by a tab:
+#   phase NAME        what it is doing
+#   progress N        0 to 100, as far as it knows
+#   error TEXT        why it stopped (exit status 1)
+# Everything else goes to standard error.
+set -Eeuo pipefail
+export LC_ALL=C
+
+target= size= user= password_stdin=0 hostname=dot locale=en_US.UTF-8 timezone=UTC
+repo=https://github.com/dot-linux/arch/releases/download/nightly
+firmware=1 serial=0 swap=2G yes=0
+extra=()
+
+emit() { printf '%s\t%s\n' "$1" "$2"; }
+log() { echo "dot-install: $*" >&2; }
+die() { emit error "$*"; log "$*"; exit 1; }
+step() { emit phase "$1"; emit progress "$2"; log "$1"; }
+
+while (($#)); do
+  case $1 in
+    --target) target=${2:?}; shift ;;
+    --size) size=${2:?}; shift ;;
+    --user) user=${2:?}; shift ;;
+    --password-stdin) password_stdin=1 ;;
+    --hostname) hostname=${2:?}; shift ;;
+    --locale) locale=${2:?}; shift ;;
+    --timezone) timezone=${2:?}; shift ;;
+    --repo) repo=${2:?}; shift ;;
+    --no-firmware) firmware=0 ;;
+    --serial-console) serial=1 ;;
+    --swap) swap=${2:?}; shift ;;
+    --package) extra+=("${2:?}"); shift ;;
+    --yes) yes=1 ;;
+    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown option: $1" ;;
+  esac
+  shift
+done
+
+[[ $EUID == 0 ]] || die "dot-install must run as root"
+[[ -n $target ]] || die "--target is required"
+[[ $user =~ ^[a-z_][a-z0-9_-]{0,31}$ ]] || die "--user needs a valid account name"
+[[ $hostname =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$ ]] || die "invalid hostname"
+for tool in sgdisk mkfs.btrfs mkfs.vfat pacstrap arch-chroot losetup btrfs blkid udevadm; do
+  command -v "$tool" >/dev/null || die "$tool is missing (packages: gptfdisk, btrfs-progs, dosfstools, arch-install-scripts, util-linux)"
+done
+password=
+if ((password_stdin)); then IFS= read -r password || true; [[ -n $password ]] || die "no password on standard input"; fi
+
+work=$(mktemp -d /var/tmp/dot-install.XXXXXX)
+top=$work/top
+root=$work/root
+loop=
+# pacstrap -K leaves gpg-agent and dirmngr running on the new system's keyring,
+# which keeps the target busy for a moment: stop them, then try a few times.
+release_root() {
+  gpgconf --homedir "$root/etc/pacman.d/gnupg" --kill all >/dev/null 2>&1
+  local try
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    mountpoint -q "$root" || return 0
+    umount -R "$root" 2>/dev/null && return 0
+    ((try == 5)) && fuser -km "$root" >/dev/null 2>&1
+    sleep 1
+  done
+  mountpoint -q "$root" && return 1
+  return 0
+}
+cleanup() {
+  set +e
+  release_root
+  mountpoint -q "$top" && umount "$top"
+  [[ -n $loop ]] && losetup -d "$loop"
+  rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'die "stopped"' INT TERM
+
+# --- the target
+if [[ -b $target ]]; then
+  ((yes)) || die "$target is a block device: it will be erased, pass --yes"
+  lsblk -no MOUNTPOINTS "$target" | grep -q . && die "$target has mounted partitions"
+  dev=$target
+else
+  if [[ ! -e $target ]]; then
+    [[ -n $size ]] || die "$target does not exist: pass --size to create an image"
+    truncate -s "$size" "$target"
+  fi
+  [[ -f $target ]] || die "$target is neither a block device nor a file"
+  loop=$(losetup -f --show -P "$target")
+  dev=$loop
+fi
+part() { if [[ $dev =~ [0-9]$ ]]; then echo "${dev}p$1"; else echo "${dev}$1"; fi; }
+
+step "partitioning" 3
+sgdisk --zap-all "$dev" >/dev/null 2>&1 || true
+sgdisk -n1:0:+1M -t1:ef02 -c1:biosboot -n2:0:+300M -t2:ef00 -c2:ESP -n3:0:0 -t3:8300 -c3:dot "$dev" >/dev/null
+udevadm settle
+for _ in {1..20}; do [[ -b $(part 3) ]] && break; sleep 0.5; done
+[[ -b $(part 3) ]] || die "the new partitions did not appear"
+
+step "formatting" 8
+mkfs.vfat -F32 -n DOTEFI "$(part 2)" >/dev/null
+mkfs.btrfs -q -f -L dot "$(part 3)"
+mkdir -p "$top" "$root"
+mount -o compress=zstd:1 "$(part 3)" "$top"
+for sv in @ @home @var @applications @snapshots swap; do btrfs subvolume create "$top/$sv" >/dev/null; done
+umount "$top"
+
+o=compress=zstd:1,discard=async,space_cache=v2
+btrfs_uuid=$(blkid -s UUID -o value "$(part 3)")
+efi_uuid=$(blkid -s UUID -o value "$(part 2)")
+mount -o "subvol=@,$o" "$(part 3)" "$root"
+mkdir -p "$root"/{home,var,Applications,.snapshots,swap,efi,Volumes}
+mount -o "subvol=@home,$o" "$(part 3)" "$root/home"
+mount -o "subvol=@var,$o" "$(part 3)" "$root/var"
+mount -o "subvol=@applications,$o" "$(part 3)" "$root/Applications"
+mount -o "subvol=@snapshots,$o" "$(part 3)" "$root/.snapshots"
+mount -o subvol=swap,noatime "$(part 3)" "$root/swap"
+mount "$(part 2)" "$root/efi"
+btrfs filesystem mkswapfile --size "$swap" "$root/swap/swapfile" >/dev/null
+
+# --- the system
+step "installing the system" 12
+conf=$work/pacman.conf
+cat > "$conf" <<CONF
+[options]
+Architecture = auto
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+[core]
+Include = /etc/pacman.d/mirrorlist
+[extra]
+Include = /etc/pacman.d/mirrorlist
+[dot]
+SigLevel = Optional TrustAll
+Server = $repo
+CONF
+# pacman 7 downloads in a Landlock sandbox that some kernels and containers lack.
+grep -qw landlock /sys/kernel/security/lsm 2>/dev/null || sed -i '/^\[options\]/a DisableSandbox' "$conf"
+packages=(base linux btrfs-progs grub efibootmgr networkmanager sudo dot-desktop dot-immutable dot-update)
+((firmware)) && packages+=(linux-firmware)
+packages+=("${extra[@]}")
+pacstrap -K -C "$conf" "$root" "${packages[@]}" >&2 || die "installing the packages failed"
+
+step "configuring" 75
+{
+  echo "# Dot subvolume layout, see ADR 0002."
+  echo "UUID=$btrfs_uuid /             btrfs subvol=@,$o 0 0"
+  echo "UUID=$btrfs_uuid /home         btrfs subvol=@home,$o 0 0"
+  echo "UUID=$btrfs_uuid /var          btrfs subvol=@var,$o 0 0"
+  echo "UUID=$btrfs_uuid /Applications btrfs subvol=@applications,$o 0 0"
+  echo "UUID=$btrfs_uuid /.snapshots   btrfs subvol=@snapshots,$o 0 0"
+  echo "UUID=$btrfs_uuid /swap         btrfs subvol=swap,noatime 0 0"
+  echo "/swap/swapfile none swap defaults 0 0"
+  echo "UUID=$efi_uuid /efi vfat umask=0077 0 2"
+  echo "tmpfs /Volumes tmpfs mode=1777,nosuid,nodev 0 0"
+} > "$root/etc/fstab"
+
+# The installed system gets the repository too, with the same mirrors.
+cat >> "$root/etc/pacman.conf" <<CONF
+
+[dot]
+SigLevel = Optional TrustAll
+Server = $repo
+CONF
+
+echo "$hostname" > "$root/etc/hostname"
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$hostname" > "$root/etc/hosts"
+echo "LANG=$locale" > "$root/etc/locale.conf"
+echo "KEYMAP=us" > "$root/etc/vconsole.conf"
+sed -i "s/^#\($locale \)/\1/" "$root/etc/locale.gen"
+ln -sf "/usr/share/zoneinfo/$timezone" "$root/etc/localtime"
+mkdir -p "$root/etc/sudoers.d"
+echo '%wheel ALL=(ALL:ALL) ALL' > "$root/etc/sudoers.d/10-wheel"
+chmod 440 "$root/etc/sudoers.d/10-wheel"
+
+arch-chroot "$root" locale-gen >&2
+arch-chroot "$root" useradd -m -G wheel,users -s /bin/bash "$user"
+if [[ -n $password ]]; then
+  printf '%s:%s\n' "$user" "$password" | arch-chroot "$root" chpasswd
+fi
+password=
+arch-chroot "$root" passwd -l root >/dev/null
+arch-chroot "$root" systemctl enable NetworkManager dot-dm dot-readonly systemd-timesyncd >&2
+arch-chroot "$root" systemctl set-default graphical.target >&2
+
+# --- the boot loader
+step "installing the boot loader" 85
+grub_default=$root/etc/default/grub
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Dot"/' "$grub_default"
+if ((serial)); then
+  sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200"/' "$grub_default"
+fi
+arch-chroot "$root" grub-install --target=i386-pc "$dev" >&2 || die "installing GRUB for BIOS failed"
+arch-chroot "$root" grub-install --target=x86_64-efi --efi-directory=/efi --removable --no-nvram >&2 \
+  || die "installing GRUB for UEFI failed"
+arch-chroot "$root" grub-mkconfig -o /boot/grub/grub.cfg >&2 || die "writing the GRUB menu failed"
+
+step "finishing" 97
+sync
+release_root || die "the new system is still in use and could not be unmounted"
+step "done" 100

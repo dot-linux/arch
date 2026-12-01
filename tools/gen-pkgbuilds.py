@@ -94,6 +94,9 @@ pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snap
 pkg('dot-update', None, 'Update tool of Dot: lists and installs updates and software for the desktop (replaces PackageKit)', BSD,
     ['pacman', 'pacman-contrib', 'polkit'], [], kind='update')
 
+pkg('dot-install', None, 'Installs Dot on a disk or into an image: GPT, btrfs subvolumes of ADR 0002, GRUB for BIOS and UEFI, the Dot desktop', BSD,
+    ['arch-install-scripts', 'btrfs-progs', 'dosfstools', 'gptfdisk', 'util-linux', 'grub', 'pacman', 'coreutils'], [], kind='install')
+
 pkg('dot-branding', None, 'Makes the system call itself Dot: os-release and /etc/issue', BSD, ['filesystem'], [], kind='branding')
 pkg('dot-fastfetch', None, 'fastfetch with the Dot logo and a Dot configuration', BSD, ['fastfetch'], [], kind='fastfetch')
 
@@ -240,6 +243,17 @@ package() {
 }
 '''
         for n in names: extra_files[n] = open('files/update/' + n).read()
+    elif kind == 'install':
+        names = ['dot-install']
+        s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
+        s += arr('depends', d['depends']) + "options=('!debug')\n"
+        s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
+        s += '''
+package() {
+  install -Dm755 dot-install -t "$pkgdir/usr/bin"
+}
+'''
+        for n in names: extra_files[n] = open('files/install/' + n).read()
     elif kind == 'branding':
         names = ['os-release', 'dot-branding', '10-dot-branding.hook']
         s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
