@@ -6,10 +6,10 @@ pkgdesc='Read-only system for Dot: dot-lock, dot-unlock, snapshots and a pacman 
 arch=(any)
 url='https://github.com/dot-linux/arch'
 license=('BSD-3-Clause')
-depends=('btrfs-progs' 'util-linux' 'pacman')
+depends=('btrfs-progs' 'util-linux' 'pacman' 'polkit')
 options=('!debug')
-source=(dot-readonly dot-readonly.service dot-snapshot dot-pacman 00-dot-snapshot.hook)
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+source=(dot-readonly dot-readonly.service dot-snapshot dot-pacman 00-dot-snapshot.hook org.dot.readonly.policy)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 dot-readonly dot-snapshot -t "$pkgdir/usr/bin"
@@ -19,4 +19,5 @@ package() {
   chmod 755 "$pkgdir/usr/bin/dot-unlock" "$pkgdir/usr/bin/dot-lock"
   install -Dm755 dot-pacman "$pkgdir/usr/local/bin/pacman"
   install -Dm644 00-dot-snapshot.hook -t "$pkgdir/usr/share/libalpm/hooks"
+  install -Dm644 org.dot.readonly.policy -t "$pkgdir/usr/share/polkit-1/actions"
 }

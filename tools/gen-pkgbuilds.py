@@ -89,7 +89,7 @@ pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
     ['dot-toolkit', 'dosfstools', 'e2fsprogs', 'util-linux', 'squashfs-tools'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
 
 pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snapshots and a pacman wrapper that opens and closes it', BSD,
-    ['btrfs-progs', 'util-linux', 'pacman'], [], kind='immutable')
+    ['btrfs-progs', 'util-linux', 'pacman', 'polkit'], [], kind='immutable')
 
 DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
@@ -205,7 +205,7 @@ prepare() {{
 
 build() {{''', 1)
     elif kind == 'immutable':
-        names = ['dot-readonly', 'dot-readonly.service', 'dot-snapshot', 'dot-pacman', '00-dot-snapshot.hook']
+        names = ['dot-readonly', 'dot-readonly.service', 'dot-snapshot', 'dot-pacman', '00-dot-snapshot.hook', 'org.dot.readonly.policy']
         s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
         s += arr('depends', d['depends']) + "options=('!debug')\n"
         s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
@@ -218,6 +218,7 @@ package() {
   chmod 755 "$pkgdir/usr/bin/dot-unlock" "$pkgdir/usr/bin/dot-lock"
   install -Dm755 dot-pacman "$pkgdir/usr/local/bin/pacman"
   install -Dm644 00-dot-snapshot.hook -t "$pkgdir/usr/share/libalpm/hooks"
+  install -Dm644 org.dot.readonly.policy -t "$pkgdir/usr/share/polkit-1/actions"
 }
 '''
         for n in names: extra_files[n] = open('files/immutable/' + n).read()
