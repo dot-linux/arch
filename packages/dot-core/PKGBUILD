@@ -26,6 +26,8 @@ build() {
 
 package() {
   install -Dm644 "$srcdir/dot-core.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/dot-core.conf"
+  install -dm2775 "$pkgdir/Applications"
+  install -dm1777 "$pkgdir/Volumes"
   DESTDIR="$pkgdir" cmake --install build
   install -Dm644 dot-core/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
 }
