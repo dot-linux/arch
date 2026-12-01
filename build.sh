@@ -29,14 +29,13 @@ sudo chown "$(id -u):$(id -g)" "$REPO"
 chmod 755 "$REPO"
 mkdir -p "$OUT"
 
-# An empty database first, so pacman can sync a repository that has no packages yet.
-if [[ ! -e "$REPO/dot-local.db.tar.gz" ]]; then
-  empty="$(mktemp -d)"; bsdtar -czf "$REPO/dot-local.db.tar.gz" -C "$empty" .; rm -rf "$empty"
-  ln -sf dot-local.db.tar.gz "$REPO/dot-local.db"
-fi
-if ! grep -q '^\[dot-local\]' /etc/pacman.conf; then
-  printf '\n[dot-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$REPO" | sudo tee -a /etc/pacman.conf >/dev/null
-fi
+# pacman can only sync the repository once its database exists, so it joins
+# pacman.conf after the first package has been added.
+enable_repo() {
+  grep -q '^\[dot-local\]' /etc/pacman.conf ||
+    printf '\n[dot-local]\nSigLevel = Optional TrustAll\nServer = file://%s\n' "$REPO" | sudo tee -a /etc/pacman.conf >/dev/null
+}
+[[ -e "$REPO/dot-local.db.tar.gz" ]] && enable_repo
 
 if [[ $# -gt 0 ]]; then
   packages=("$@")
@@ -55,6 +54,7 @@ for p in "${packages[@]}"; do
       cp "$f" "$REPO/" && cp "$f" "$OUT/"
       repo-add -q "$REPO/dot-local.db.tar.gz" "$REPO/$(basename "$f")"
     done
+    enable_repo
   else
     echo "::error::build of $p failed"; failed+=("$p")
     echo "::endgroup::"
