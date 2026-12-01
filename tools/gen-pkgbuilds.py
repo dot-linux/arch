@@ -91,7 +91,9 @@ pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
 DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
-           'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop']
+           'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
+           # Debian recommends these; the design font is Inter (56-dot-sans.conf), with Noto for the rest.
+           'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
     opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser'])
 # dot-calendar is left out until it is ported to libical 4 (Arch has dropped the libical 3 API it uses).
