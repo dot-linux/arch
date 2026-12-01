@@ -30,7 +30,7 @@ pkg('dot-framework', 'dot-framework', 'Dot system clients and services libraries
     ['cmake', 'pkgconf', 'git', 'python', 'clang', 'ninja'], kind='framework')
 pkg('dot-qt-plugins', 'qt-plugins', 'Qt 6 platform plugins that make Qt applications look right on Dot', BSD,
     ['qt6-base', 'qt6-declarative', 'libheif', 'libjxl', 'librsvg', 'wayland'],
-    ['cmake', 'pkgconf', 'wayland-protocols', 'git'], '-DBUILD_TESTING=OFF')
+    ['cmake', 'pkgconf', 'wayland-protocols', 'git', 'qt6-tools', 'vulkan-headers'], '-DBUILD_TESTING=OFF')
 pkg('dot-icon-theme', 'icons', 'The Dot icon theme', 'GPL-3.0-only', [], ['cmake', 'gtk-update-icon-cache', 'git'], kind='any',
     install='icon-theme')
 pkg('dot-wallpapers', 'wallpapers', 'Dot wallpapers and account pictures', 'LicenseRef-Unsplash', [], ['cmake', 'git'], kind='any')
