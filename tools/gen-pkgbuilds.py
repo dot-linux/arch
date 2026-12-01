@@ -35,7 +35,7 @@ pkg('dot-qt-plugins', 'qt-plugins', 'Qt 6 platform plugins that make Qt applicat
 pkg('dot-icon-theme', 'icons', 'The Dot icon theme', 'GPL-3.0-only', [], ['cmake', 'gtk-update-icon-cache', 'git'], kind='any',
     install='icon-theme')
 pkg('dot-wallpapers', 'wallpapers', 'Dot wallpapers and account pictures', 'LicenseRef-Unsplash', [], ['cmake', 'git'], kind='any')
-pkg('dot-plymouth-theme', 'plymouth-theme', 'Dot boot splash (Plymouth) and boot menu (GRUB) themes', 'GPL-3.0-only',
+pkg('dot-plymouth-theme', 'plymouth-theme', 'Dot boot splash (Plymouth) and boot menu (GRUB) themes', ['GPL-3.0-only', 'GPL-2.0-or-later'],
     ['plymouth'], ['git'], kind='plymouth')
 pkg('dot-core', 'dot-core', 'Dot core services: appearance, sessions, policies, screen recording', BSD,
     ['dot-toolkit', 'dot-framework', 'accountsservice', 'acl', 'packagekit', 'polkit', 'gsettings-desktop-schemas', 'wayland',
