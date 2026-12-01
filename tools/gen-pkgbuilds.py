@@ -73,7 +73,7 @@ pkg('dot-text-editor', 'text-editor', 'Dot text editor', BSD, ['dot-toolkit', 'i
 pkg('dot-video-player', 'video-player', 'Dot video player', BSD, ['dot-toolkit', 'icu', 'mpv'], ['cmake', 'pkgconf', 'git'],
     '-DBUILD_TESTING=OFF')
 pkg('dot-calendar', 'calendar', 'Dot calendar', BSD, ['dot-toolkit', 'curl', 'libical', 'icu'], ['cmake', 'pkgconf', 'git'],
-    '-DBUILD_TESTING=OFF', skip=True)
+    '-DBUILD_TESTING=OFF')
 pkg('dot-calculator', 'calculator', 'Dot calculator', BSD, ['dot-toolkit'], ['cmake', 'git'], '-DBUILD_TESTING=OFF')
 pkg('dot-preview', 'preview', 'Dot image and PDF viewer', BSD, ['dot-toolkit', 'dot-framework', 'libpng'],
     ['cmake', 'gettext', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
@@ -94,7 +94,7 @@ pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snap
 pkg('dot-branding', None, 'Makes the system call itself Dot: os-release and /etc/issue', BSD, ['filesystem'], [], kind='branding')
 pkg('dot-fastfetch', None, 'fastfetch with the Dot logo and a Dot configuration', BSD, ['fastfetch'], [], kind='fastfetch')
 
-DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
+DESKTOP = ['dot-calculator', 'dot-calendar', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
            'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
@@ -103,7 +103,6 @@ DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-dis
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
     opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser',
          'dot-immutable: read-only system with dot-lock and dot-unlock (needs the btrfs layout of ADR 0002)'])
-# dot-calendar is left out until it is ported to libical 4 (Arch has dropped the libical 3 API it uses).
 
 def ver(repo):
     return {'dot-toolkit':'1.0','dot-framework':'1.0','dot-ghostty-vt':'1.0.1'}.get(repo, '1.0')
