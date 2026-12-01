@@ -8,7 +8,7 @@ set -Eeuo pipefail
 DIR=/.snapshots
 KEEP=${DOT_SNAPSHOTS_KEEP:-8}
 
-[[ ${1:-} == list ]] && { btrfs subvolume list -o "$DIR" 2>/dev/null | sed 's|.*path ||'; exit 0; }
+[[ ${1:-} == list ]] && { ls -1 "$DIR" 2>/dev/null; exit 0; }
 [[ $EUID == 0 ]] || { echo "dot-snapshot: run it as root" >&2; exit 1; }
 # Without the snapshots subvolume (another file system, an installer image) there is nothing to do.
 mountpoint -q "$DIR" && [[ $(findmnt -no FSTYPE /) == btrfs ]] || exit 0
