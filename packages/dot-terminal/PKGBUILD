@@ -7,7 +7,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/terminal'
 license=('MIT')
 depends=('dot-toolkit' 'pcre2' 'libxkbcommon')
-makedepends=('cmake' 'pkgconf' 'dot-ghostty-vt' 'git')
+makedepends=('cmake' 'pkgconf' 'dot-ghostty-vt' 'git' 'ninja')
 source=("git+https://github.com/dot-linux/terminal.git#branch=main")
 sha256sums=('SKIP')
 
@@ -17,7 +17,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S terminal -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S terminal -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
   cmake --build build
 }

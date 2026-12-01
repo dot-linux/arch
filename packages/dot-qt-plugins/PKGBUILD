@@ -7,7 +7,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/qt-plugins'
 license=('BSD-3-Clause')
 depends=('qt6-base' 'qt6-declarative' 'libheif' 'libjxl' 'librsvg' 'wayland')
-makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git')
+makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git' 'ninja')
 source=("git+https://github.com/dot-linux/qt-plugins.git#branch=main")
 sha256sums=('SKIP')
 
@@ -17,7 +17,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S qt-plugins -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S qt-plugins -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
   cmake --build build
 }

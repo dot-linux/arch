@@ -7,7 +7,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/video-player'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'icu' 'mpv')
-makedepends=('cmake' 'pkgconf' 'git')
+makedepends=('cmake' 'pkgconf' 'git' 'ninja')
 source=("git+https://github.com/dot-linux/video-player.git#branch=main")
 sha256sums=('SKIP')
 
@@ -17,7 +17,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S video-player -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S video-player -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
   cmake --build build
 }

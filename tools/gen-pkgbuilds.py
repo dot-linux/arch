@@ -107,7 +107,8 @@ def common(name, d, arch='(x86_64 aarch64)'):
     s = HEAD
     s += f"pkgname={name}\npkgver={ver(repo)}\npkgrel=1\npkgdesc='{d['desc']}'\narch={arch}\n"
     s += f"url='{ORG}/{repo}'\nlicense=({' '.join(chr(39)+l+chr(39) for l in lic)})\n"
-    s += arr('depends', d['depends']) + arr('makedepends', d['make'])
+    make = d['make'] + (['ninja'] if 'cmake' in d['make'] else [])
+    s += arr('depends', d['depends']) + arr('makedepends', make)
     if d.get('opt'): s += arr('optdepends', d['opt'])
     return s
 
@@ -123,7 +124,7 @@ LICENSE_INSTALL = lambda repo: f'  install -Dm644 {repo}/LICENSE -t "$pkgdir/usr
 def cmake_build(repo, flags, pre='', src=None):
     return f'''
 build() {{
-{pre}  cmake -S {repo} -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
+{pre}  cmake -S {repo} -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib {flags}
   cmake --build build
 }}

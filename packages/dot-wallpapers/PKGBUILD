@@ -6,7 +6,7 @@ pkgdesc='Dot wallpapers and account pictures'
 arch=(any)
 url='https://github.com/dot-linux/wallpapers'
 license=('LicenseRef-Unsplash')
-makedepends=('cmake' 'git')
+makedepends=('cmake' 'git' 'ninja')
 source=("git+https://github.com/dot-linux/wallpapers.git#branch=main")
 sha256sums=('SKIP')
 
@@ -16,7 +16,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S wallpapers -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S wallpapers -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib 
   cmake --build build
 }

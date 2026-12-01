@@ -7,7 +7,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/calculator'
 license=('BSD-3-Clause')
 depends=('dot-toolkit')
-makedepends=('cmake' 'git')
+makedepends=('cmake' 'git' 'ninja')
 source=("git+https://github.com/dot-linux/calculator.git#branch=main")
 sha256sums=('SKIP')
 
@@ -17,7 +17,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S calculator -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S calculator -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
   cmake --build build
 }

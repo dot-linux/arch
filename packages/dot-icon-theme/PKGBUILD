@@ -6,7 +6,7 @@ pkgdesc='The Dot icon theme'
 arch=(any)
 url='https://github.com/dot-linux/icons'
 license=('GPL-3.0-only')
-makedepends=('cmake' 'gtk-update-icon-cache' 'git')
+makedepends=('cmake' 'gtk-update-icon-cache' 'git' 'ninja')
 install=dot-icon-theme.install
 source=("git+https://github.com/dot-linux/icons.git#branch=main")
 sha256sums=('SKIP')
@@ -17,7 +17,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S icons -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S icons -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib 
   cmake --build build
 }

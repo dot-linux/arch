@@ -7,7 +7,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/disk-utility'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'btrfs-progs' 'dosfstools' 'e2fsprogs' 'exfatprogs' 'ntfs-3g' 'polkit' 'udisks2' 'xfsprogs')
-makedepends=('cmake' 'git')
+makedepends=('cmake' 'git' 'ninja')
 source=("git+https://github.com/dot-linux/disk-utility.git#branch=main")
 sha256sums=('SKIP')
 
@@ -17,7 +17,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S disk-utility -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S disk-utility -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
   cmake --build build
 }

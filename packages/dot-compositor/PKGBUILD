@@ -7,7 +7,7 @@ arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/dot-compositor'
 license=('BSD-3-Clause' 'APSL-2.0')
 depends=('dot-toolkit' 'dot-framework' 'wayland' 'seatd' 'libdrm' 'mesa' 'libglvnd' 'libxkbcommon' 'libinput' 'systemd-libs' 'pam' 'pipewire' 'harfbuzz' 'freetype2' 'fontconfig' 'icu' 'libxcb' 'xcb-util' 'xcb-util-wm' 'xorg-xwayland')
-makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git')
+makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git' 'ninja')
 optdepends=('appmenu-gtk-module: menus of GTK applications in the menu bar')
 source=("git+https://github.com/dot-linux/dot-compositor.git#branch=main")
 sha256sums=('SKIP')
@@ -18,7 +18,7 @@ pkgver() {
 }
 
 build() {
-  cmake -S dot-compositor -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  cmake -S dot-compositor -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF -DDOT_ENABLE_XWAYLAND=ON
   cmake --build build
 }
