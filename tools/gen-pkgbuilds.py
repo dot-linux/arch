@@ -30,7 +30,8 @@ pkg('dot-framework', 'dot-framework', 'Dot system clients and services libraries
     ['cmake', 'pkgconf', 'git', 'python', 'clang', 'ninja'], kind='framework')
 pkg('dot-qt-plugins', 'qt-plugins', 'Qt 6 platform plugins that make Qt applications look right on Dot', BSD,
     ['qt6-base', 'qt6-declarative', 'libheif', 'libjxl', 'librsvg', 'wayland'],
-    ['cmake', 'pkgconf', 'wayland-protocols', 'git', 'qt6-tools', 'vulkan-headers'], '-DBUILD_TESTING=OFF')
+    ['cmake', 'pkgconf', 'wayland-protocols', 'git', 'vulkan-headers'],
+    '-DBUILD_TESTING=OFF -DQT_PATHS_EXECUTABLE=/usr/lib/qt6/bin/qtpaths6')
 pkg('dot-icon-theme', 'icons', 'The Dot icon theme', 'GPL-3.0-only', [], ['cmake', 'gtk-update-icon-cache', 'git'], kind='any',
     install='icon-theme')
 pkg('dot-wallpapers', 'wallpapers', 'Dot wallpapers and account pictures', 'LicenseRef-Unsplash', [], ['cmake', 'git'], kind='any')
@@ -210,7 +211,7 @@ sha256sums=('cf85f373f09e9177c0b21dbfbb427efaedc02d035d2aade65eb58a3cbf9ad267')
 
 build() {
   cmake -S "lzfse-lzfse-$pkgver" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
-    -DCMAKE_INSTALL_LIBDIR=lib
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_POLICY_VERSION_MINIMUM=3.5
   cmake --build build
 }
 
