@@ -16,14 +16,18 @@ if [[ "${1:-}" == --setup ]]; then
   pacman -Syu --noconfirm --needed base-devel git sudo
   id builder >/dev/null 2>&1 || useradd -m builder
   echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
-  mkdir -p /home/builder/repo "$HERE/out"
+  mkdir -p "$HERE/out"
   chown -R builder: /home/builder "$HERE"
   exec sudo -u builder -H env "PATH=$PATH" bash "$HERE/build.sh" "$@"
 fi
 
-REPO=${REPO_DIR:-$HOME/repo}
+# Not under $HOME: pacman downloads as an unprivileged user that cannot enter it.
+REPO=${REPO_DIR:-/var/tmp/dot-local}
 OUT="$HERE/out"
-mkdir -p "$REPO" "$OUT"
+sudo mkdir -p "$REPO"
+sudo chown "$(id -u):$(id -g)" "$REPO"
+chmod 755 "$REPO"
+mkdir -p "$OUT"
 
 # An empty database first, so pacman can sync a repository that has no packages yet.
 if [[ ! -e "$REPO/dot-local.db.tar.gz" ]]; then
