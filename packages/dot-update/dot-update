@@ -1,0 +1,135 @@
+#!/usr/bin/bash
+# dot-update: the update tool of the Dot system, and the only thing that changes
+# the installed software on behalf of the desktop (Settings > Software Update, the
+# bundle runner). It replaces PackageKit.
+#
+#   dot-update list [--refresh]   updates that are pending; --refresh asks the
+#                                 repositories first, without touching the system
+#                                 package lists (like checkupdates)
+#   dot-update lookup NAME        installed | available | unavailable
+#   dot-update apply              installs every pending update (root)
+#   dot-update install NAME       installs one package and what it needs (root)
+#
+# Today an update is a pacman transaction through the wrapper of dot-immutable
+# (it opens /usr, takes a snapshot and locks it again). ADR 0003 replaces `apply`
+# by a whole system image written to the idle A/B slot; the output below stays as
+# it is, so the desktop does not change with it.
+#
+# Output, on standard output, one record per line, fields separated by a tab:
+#   package  NAME  VERSION  SUMMARY     an update (list)
+#   status   installed|available|unavailable
+#   phase    downloading|installing     (apply, install)
+#   progress N                          0 to 100 within the phase (apply, install)
+#   error    TEXT                       the package manager's message
+# Exit status 0 when it went through; SIGTERM stops a running transaction.
+set -u
+export LC_ALL=C
+
+# DOT_UPDATE_PACMAN replaces the package manager in tests; pkexec drops it for root.
+pacman=${DOT_UPDATE_PACMAN:-/usr/local/bin/pacman}
+[[ -x $pacman ]] || pacman=/usr/bin/pacman
+
+one_line() { tr '\t\r\n' '   ' <<<"$1"; }
+emit() { printf '%s\t%s\n' "$1" "$(one_line "$2")"; }
+
+# "name old -> new" lines on standard input to package records.
+list_records() {
+  local dbpath=$1 line name new summary
+  local -A summaries=()
+  local lines=() names=()
+  while IFS= read -r line; do
+    [[ $line == *' -> '* ]] || continue
+    lines+=("$line"); names+=("${line%% *}")
+  done
+  (( ${#lines[@]} )) || return 0
+  local current=
+  while IFS= read -r line; do
+    case $line in
+      'Name'*:*) current=${line#*: } ;;
+      'Description'*:*) summaries[$current]=${line#*: } ;;
+    esac
+  done < <("$pacman" -Si --dbpath "$dbpath" -- "${names[@]}" 2>/dev/null)
+  for line in "${lines[@]}"; do
+    name=${line%% *}; new=${line##* }; summary=${summaries[$name]:-}
+    printf 'package\t%s\t%s\t%s\n' "$name" "$new" "$(one_line "$summary")"
+  done
+}
+
+cmd_list() {
+  local dbpath=/var/lib/pacman out rc
+  if [[ ${1:-} == --refresh ]]; then
+    command -v checkupdates >/dev/null || { emit error "checkupdates is missing (package pacman-contrib)"; return 1; }
+    dbpath=${XDG_RUNTIME_DIR:-/tmp}/dot-update-db-$(id -u)
+    export CHECKUPDATES_DB=$dbpath
+    # The real pacman: the wrapper of dot-immutable is for changes to the system.
+    out=$(PATH=/usr/bin:/usr/sbin checkupdates 2>&1); rc=$?
+    # 0: updates, 2: none, anything else: it did not work.
+    if (( rc != 0 && rc != 2 )); then emit error "${out:-checkupdates failed}"; return 1; fi
+    [[ $rc == 2 ]] && out=
+  else
+    out=$("$pacman" -Qu 2>&1); rc=$?
+    # -Qu exits 1 when nothing is pending.
+    if (( rc > 1 )); then emit error "$out"; return 1; fi
+    [[ $rc == 1 ]] && out=
+  fi
+  list_records "$dbpath" <<<"$out"
+}
+
+cmd_lookup() {
+  local name=${1:?package name}
+  if "$pacman" -Qq -- "$name" >/dev/null 2>&1; then emit status installed
+  elif "$pacman" -Si -- "$name" >/dev/null 2>&1; then emit status available
+  else emit status unavailable
+  fi
+}
+
+# Runs pacman with the arguments, turns its output into phase and progress
+# records, and ends with its exit status.
+run_transaction() {
+  [[ $EUID == 0 ]] || { emit error "dot-update needs to run as root for this"; return 1; }
+  local total=0 done_count=0 installed=0 phase= line last= rc errors=
+  exec 3< <("$pacman" "$@" --noconfirm --noprogressbar 2>&1)
+  local pid=$!
+  trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+  while IFS= read -r line <&3 || [[ -n $line ]]; do
+    case $line in
+      'Packages ('*)
+        total=${line#Packages (}; total=${total%%)*} ;;
+      ':: Retrieving packages'*)
+        phase=downloading; done_count=0; emit phase downloading; emit progress 0; last=0 ;;
+      *' downloading...')
+        if [[ $phase == downloading && $total -gt 0 ]]; then
+          done_count=$((done_count + 1))
+          local p=$((done_count * 100 / total)); (( p > 100 )) && p=100
+          [[ $p != "$last" ]] && { emit progress "$p"; last=$p; }
+        fi ;;
+      ':: Processing package changes'*)
+        phase=installing; installed=1; emit phase installing; emit progress 0; last=0 ;;
+      '('*'/'*')'*)
+        if [[ $phase == installing ]]; then
+          local i=${line#(}; i=${i%%/*} n=${line#*/}; n=${n%%)*}
+          if [[ $i =~ ^[0-9]+$ && $n =~ ^[0-9]+$ && $n -gt 0 && $line =~ (installing|upgrading|reinstalling|downgrading|removing) ]]; then
+            local q=$(((i - 1) * 100 / n)); [[ $q != "$last" ]] && { emit progress "$q"; last=$q; }
+          fi
+        fi ;;
+      error:*|'error: '*)
+        errors+="${line#error: } " ;;
+    esac
+  done
+  exec 3<&-
+  wait "$pid"; rc=$?
+  trap - TERM INT
+  if (( rc != 0 )); then emit error "${errors:-pacman failed with status $rc}"; return "$rc"; fi
+  (( installed )) && emit progress 100
+  return 0
+}
+
+case ${1:-} in
+  list) shift; cmd_list "$@" ;;
+  lookup) shift; cmd_lookup "$@" ;;
+  apply) run_transaction -Syu ;;
+  install)
+    [[ -n ${2:-} ]] || { echo "usage: dot-update install NAME" >&2; exit 2; }
+    run_transaction -S --needed -- "$2" ;;
+  *) echo "usage: dot-update list [--refresh] | lookup NAME | apply | install NAME" >&2; exit 2 ;;
+esac

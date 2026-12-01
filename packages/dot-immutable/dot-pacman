@@ -27,7 +27,8 @@ for a in "$@"; do
   esac
 done
 
-if [[ $EUID == 0 && $op =~ ^[SUR]$ && -z $flags && -x /usr/bin/dot-readonly ]]; then
+# Under fakeroot (checkupdates, makepkg) the user id reads 0 but nothing is really changed.
+if [[ $EUID == 0 && -z ${FAKEROOTKEY:-} && $op =~ ^[SUR]$ && -z $flags && -x /usr/bin/dot-readonly ]]; then
   /usr/bin/dot-readonly hook-pre || exit 1
   trap '/usr/bin/dot-readonly hook-post' EXIT
   "$real" "$@"

@@ -38,7 +38,7 @@ pkg('dot-wallpapers', 'wallpapers', 'Dot wallpapers and account pictures', 'Lice
 pkg('dot-plymouth-theme', 'plymouth-theme', 'Dot boot splash (Plymouth) and boot menu (GRUB) themes', ['GPL-3.0-only', 'GPL-2.0-or-later'],
     ['plymouth'], ['git'], kind='plymouth')
 pkg('dot-core', 'dot-core', 'Dot core services: appearance, sessions, policies, screen recording', BSD,
-    ['dot-toolkit', 'dot-framework', 'accountsservice', 'acl', 'packagekit', 'polkit', 'gsettings-desktop-schemas', 'wayland',
+    ['dot-toolkit', 'dot-framework', 'accountsservice', 'acl', 'dot-update', 'polkit', 'gsettings-desktop-schemas', 'wayland',
      'ffmpeg', 'libva', 'libdrm', 'mesa', 'systemd-libs', 'fontconfig', 'icu', 'pipewire'],
     ['cmake', 'pkgconf', 'wayland-protocols', 'git'], '-DBUILD_TESTING=OFF',
     opt=['libva-mesa-driver: hardware video decoding'], tmpfiles='dot-core')
@@ -91,13 +91,16 @@ pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
 pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snapshots and a pacman wrapper that opens and closes it', BSD,
     ['btrfs-progs', 'util-linux', 'pacman', 'polkit'], [], kind='immutable')
 
+pkg('dot-update', None, 'Update tool of Dot: lists and installs updates and software for the desktop (replaces PackageKit)', BSD,
+    ['pacman', 'pacman-contrib', 'polkit'], [], kind='update')
+
 pkg('dot-branding', None, 'Makes the system call itself Dot: os-release and /etc/issue', BSD, ['filesystem'], [], kind='branding')
 pkg('dot-fastfetch', None, 'fastfetch with the Dot logo and a Dot configuration', BSD, ['fastfetch'], [], kind='fastfetch')
 
 DESKTOP = ['dot-calculator', 'dot-calendar', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
-           'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
+           'dot-wallpapers', 'dot-update', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
            # Debian recommends these; the design font is Inter (56-dot-sans.conf), with Noto for the rest.
            'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji', 'dot-branding', 'dot-fastfetch']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
@@ -225,6 +228,18 @@ package() {
 }
 '''
         for n in names: extra_files[n] = open('files/immutable/' + n).read()
+    elif kind == 'update':
+        names = ['dot-update', 'org.dot.update.policy']
+        s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
+        s += arr('depends', d['depends']) + "options=('!debug')\n"
+        s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
+        s += '''
+package() {
+  install -Dm755 dot-update -t "$pkgdir/usr/bin"
+  install -Dm644 org.dot.update.policy -t "$pkgdir/usr/share/polkit-1/actions"
+}
+'''
+        for n in names: extra_files[n] = open('files/update/' + n).read()
     elif kind == 'branding':
         names = ['os-release', 'dot-branding', '10-dot-branding.hook']
         s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"

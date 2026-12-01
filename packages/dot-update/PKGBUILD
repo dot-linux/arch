@@ -1,0 +1,17 @@
+# Maintainer: Dot
+pkgname=dot-update
+pkgver=1.0
+pkgrel=1
+pkgdesc='Update tool of Dot: lists and installs updates and software for the desktop (replaces PackageKit)'
+arch=(any)
+url='https://github.com/dot-linux/arch'
+license=('BSD-3-Clause')
+depends=('pacman' 'pacman-contrib' 'polkit')
+options=('!debug')
+source=(dot-update org.dot.update.policy)
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+  install -Dm755 dot-update -t "$pkgdir/usr/bin"
+  install -Dm644 org.dot.update.policy -t "$pkgdir/usr/share/polkit-1/actions"
+}
