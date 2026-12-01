@@ -108,7 +108,7 @@ pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, D
 def ver(repo):
     return {'dot-toolkit':'1.0','dot-framework':'1.0','dot-ghostty-vt':'1.0.1'}.get(repo, '1.0')
 
-HEAD = '# Maintainer: Dot contributors\n'
+HEAD = '# Maintainer: Dot\n'
 
 def arr(name, items):
     items = list(dict.fromkeys(items))
