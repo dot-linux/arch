@@ -1,0 +1,37 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/dot/fastfetch/logo.txt",
+    "color": {
+      "1": "38;2;230;237;247"
+    },
+    "padding": { "top": 1, "left": 2, "right": 3 }
+  },
+  "modules": [
+    "title",
+    "separator",
+    "os",
+    "host",
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    "display",
+    "de",
+    "wm",
+    "wmtheme",
+    "terminal",
+    "terminalfont",
+    "cpu",
+    "gpu",
+    "memory",
+    "swap",
+    "disk",
+    "localip",
+    "battery",
+    "poweradapter",
+    "locale",
+    "break",
+    "colors"
+  ]
+}

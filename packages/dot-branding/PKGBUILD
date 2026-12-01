@@ -1,0 +1,18 @@
+# Maintainer: Dot contributors
+pkgname=dot-branding
+pkgver=1.0
+pkgrel=1
+pkgdesc='Makes the system call itself Dot: os-release and /etc/issue'
+arch=(any)
+url='https://github.com/dot-linux/arch'
+license=('BSD-3-Clause')
+depends=('filesystem')
+options=('!debug')
+source=(os-release dot-branding 10-dot-branding.hook)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm644 os-release "$pkgdir/usr/share/dot/os-release"
+  install -Dm755 dot-branding "$pkgdir/usr/bin/dot-branding"
+  install -Dm644 10-dot-branding.hook -t "$pkgdir/usr/share/libalpm/hooks"
+}

@@ -1,0 +1,11 @@
+NAME="Dot"
+PRETTY_NAME="Dot"
+ID=dot
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;230;237;247"
+HOME_URL="https://github.com/dot-linux"
+DOCUMENTATION_URL="https://github.com/dot-linux/dot"
+SUPPORT_URL="https://github.com/dot-linux/dot/issues"
+BUG_REPORT_URL="https://github.com/dot-linux/dot/issues"
+LOGO=distributor-logo

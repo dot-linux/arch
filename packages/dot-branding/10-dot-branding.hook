@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = dot-branding
+
+[Action]
+Description = Applying the Dot branding...
+When = PostTransaction
+Exec = /usr/bin/dot-branding apply

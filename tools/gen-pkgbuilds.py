@@ -91,12 +91,15 @@ pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
 pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snapshots and a pacman wrapper that opens and closes it', BSD,
     ['btrfs-progs', 'util-linux', 'pacman', 'polkit'], [], kind='immutable')
 
+pkg('dot-branding', None, 'Makes the system call itself Dot: os-release and /etc/issue', BSD, ['filesystem'], [], kind='branding')
+pkg('dot-fastfetch', None, 'fastfetch with the Dot logo and a Dot configuration', BSD, ['fastfetch'], [], kind='fastfetch')
+
 DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
            'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
            # Debian recommends these; the design font is Inter (56-dot-sans.conf), with Noto for the rest.
-           'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji']
+           'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji', 'dot-branding', 'dot-fastfetch']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
     opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser',
          'dot-immutable: read-only system with dot-lock and dot-unlock (needs the btrfs layout of ADR 0002)'])
@@ -223,6 +226,32 @@ package() {
 }
 '''
         for n in names: extra_files[n] = open('files/immutable/' + n).read()
+    elif kind == 'branding':
+        names = ['os-release', 'dot-branding', '10-dot-branding.hook']
+        s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
+        s += arr('depends', d['depends']) + "options=('!debug')\n"
+        s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
+        s += '''
+package() {
+  install -Dm644 os-release "$pkgdir/usr/share/dot/os-release"
+  install -Dm755 dot-branding "$pkgdir/usr/bin/dot-branding"
+  install -Dm644 10-dot-branding.hook -t "$pkgdir/usr/share/libalpm/hooks"
+}
+'''
+        for n in names: extra_files[n] = open('files/branding/' + n).read()
+    elif kind == 'fastfetch':
+        names = ['config.jsonc', 'logo.txt']
+        s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
+        s += arr('depends', d['depends']) + "options=('!debug')\n"
+        s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
+        s += '''
+package() {
+  # fastfetch reads /etc/xdg/fastfetch/config.jsonc when the user has no configuration of their own.
+  install -Dm644 config.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
+  install -Dm644 logo.txt "$pkgdir/usr/share/dot/fastfetch/logo.txt"
+}
+'''
+        for n in names: extra_files[n] = open('files/fastfetch/' + n).read()
     elif kind == 'lzfse':
         s = HEAD + '''pkgname=lzfse
 pkgver=1.0

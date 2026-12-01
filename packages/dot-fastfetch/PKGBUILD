@@ -1,0 +1,18 @@
+# Maintainer: Dot contributors
+pkgname=dot-fastfetch
+pkgver=1.0
+pkgrel=1
+pkgdesc='fastfetch with the Dot logo and a Dot configuration'
+arch=(any)
+url='https://github.com/dot-linux/arch'
+license=('BSD-3-Clause')
+depends=('fastfetch')
+options=('!debug')
+source=(config.jsonc logo.txt)
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+  # fastfetch reads /etc/xdg/fastfetch/config.jsonc when the user has no configuration of their own.
+  install -Dm644 config.jsonc "$pkgdir/etc/xdg/fastfetch/config.jsonc"
+  install -Dm644 logo.txt "$pkgdir/usr/share/dot/fastfetch/logo.txt"
+}
