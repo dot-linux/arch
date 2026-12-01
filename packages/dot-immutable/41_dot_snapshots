@@ -1,0 +1,35 @@
+#!/bin/sh
+# GRUB menu entries for the system snapshots (ADR 0003): when an update leaves the system
+# unbootable, pick one of them from the "Dot snapshots" submenu, then run
+# `sudo dot-snapshot rollback latest` from it and restart.
+#
+# Needs the flat btrfs layout: the top level is the default subvolume and the snapshots
+# are the subvolumes @snapshots/NAME. A snapshot is read-only, so it boots with "ro".
+set -e
+prefix=/usr
+exec_prefix=${prefix}
+datarootdir=${prefix}/share
+. "${datarootdir}/grub/grub-mkconfig_lib"
+
+DIR=/.snapshots
+[ -d "$DIR" ] || exit 0
+[ "$(stat -f -c %T "$DIR")" = btrfs ] || exit 0
+uuid=$(${grub_probe} --target=fs_uuid "$DIR" 2>/dev/null) || exit 0
+names=$(ls -1 "$DIR" 2>/dev/null | sort -r | head -n "${DOT_GRUB_SNAPSHOTS:-8}")
+[ -n "$names" ] || exit 0
+
+echo "submenu 'Dot snapshots (read-only)' --id dot-snapshots {"
+for n in $names; do
+  [ -f "$DIR/$n/boot/vmlinuz-linux" ] || continue
+  cat <<ENTRY
+  menuentry '$n' --id dot-snapshot-$n {
+    insmod part_gpt
+    insmod part_msdos
+    insmod btrfs
+    search --no-floppy --fs-uuid --set=root $uuid
+    linux /@snapshots/$n/boot/vmlinuz-linux root=UUID=$uuid rootflags=subvol=@snapshots/$n ro $GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT
+    initrd /@snapshots/$n/boot/initramfs-linux.img
+  }
+ENTRY
+done
+echo "}"

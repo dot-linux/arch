@@ -5,6 +5,7 @@
 #   dot-snapshot list          show them, newest last
 #   dot-snapshot rollback NAME make NAME the system at the next boot ("latest" is the newest)
 #   dot-snapshot clean [--yes] delete the systems that rollbacks left behind (@before-rollback-*)
+#   dot-snapshot grub          rewrite the GRUB menu, which lists the snapshots
 #
 # A snapshot holds the system subvolume. The package database lives in /var, which a
 # rollback does not touch, so each snapshot carries a copy of it and a rollback puts that copy back.
@@ -20,6 +21,15 @@ names() { ls -1 "$DIR" 2>/dev/null | sort; }
 
 case ${1:-} in
   list) names; exit 0 ;;
+  grub)
+    need_root
+    command -v grub-mkconfig >/dev/null && [[ -f /boot/grub/grub.cfg ]] || exit 0
+    relock=0
+    if ! touch /boot/.dot-grub 2>/dev/null; then /usr/bin/dot-readonly hook-pre; relock=1; fi
+    rm -f /boot/.dot-grub
+    grub-mkconfig -o /boot/grub/grub.cfg 2>&1 | grep -E "^(Found|Warning|error)" | grep -v "Found .*\(linux\|initrd\)" || true
+    [[ $relock == 1 ]] && /usr/bin/dot-readonly hook-post
+    exit 0 ;;
   clean)
     need_root
     dev=$(findmnt -no SOURCE / | sed 's/\[.*//')

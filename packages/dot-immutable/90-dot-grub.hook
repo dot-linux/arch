@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Updating the GRUB menu with the snapshots...
+When = PostTransaction
+Exec = /usr/bin/dot-snapshot grub
