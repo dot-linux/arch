@@ -4,6 +4,7 @@
 #   dot-snapshot [reason]      take one (pacman does this before every transaction)
 #   dot-snapshot list          show them, newest last
 #   dot-snapshot rollback NAME make NAME the system at the next boot ("latest" is the newest)
+#   dot-snapshot clean [--yes] delete the systems that rollbacks left behind (@before-rollback-*)
 #
 # A snapshot holds the system subvolume. The package database lives in /var, which a
 # rollback does not touch, so each snapshot carries a copy of it and a rollback puts that copy back.
@@ -19,6 +20,18 @@ names() { ls -1 "$DIR" 2>/dev/null | sort; }
 
 case ${1:-} in
   list) names; exit 0 ;;
+  clean)
+    need_root
+    dev=$(findmnt -no SOURCE / | sed 's/\[.*//')
+    mkdir -p "$TOP"; mountpoint -q "$TOP" || mount -o subvolid=5 "$dev" "$TOP"
+    trap 'umount "$TOP" 2>/dev/null || true' EXIT
+    mapfile -t old < <(ls -1 "$TOP" | grep '^@before-rollback-' || true)
+    [[ ${#old[@]} -gt 0 ]] || { echo "Nothing to clean."; exit 0; }
+    printf 'These systems from earlier rollbacks would be deleted:\n'; printf '  %s\n' "${old[@]}"
+    if [[ ${2:-} != --yes ]]; then read -r -p "Delete them? [y/N] " a; [[ $a == [yY]* ]] || { echo "Left as they are."; exit 0; }; fi
+    for sv in "${old[@]}"; do btrfs subvolume delete "$TOP/$sv" >/dev/null; done
+    echo "Deleted ${#old[@]}."
+    exit 0 ;;
   rollback)
     need_root
     name=${2:?usage: dot-snapshot rollback NAME}
