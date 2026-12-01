@@ -88,6 +88,9 @@ pkg('dot-computer-use', 'dot-computer-use', 'Lets MCP agents see and drive the D
 pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
     ['dot-toolkit', 'dosfstools', 'e2fsprogs', 'util-linux', 'squashfs-tools'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
 
+pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snapshots and the pacman hooks that go with them', BSD,
+    ['btrfs-progs', 'util-linux', 'pacman'], [], kind='immutable')
+
 DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
@@ -95,7 +98,8 @@ DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-dis
            # Debian recommends these; the design font is Inter (56-dot-sans.conf), with Noto for the rest.
            'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
-    opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser'])
+    opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser',
+         'dot-immutable: read-only system with dot-lock and dot-unlock (needs the btrfs layout of ADR 0002)'])
 # dot-calendar is left out until it is ported to libical 4 (Arch has dropped the libical 3 API it uses).
 
 def ver(repo):
@@ -200,6 +204,22 @@ prepare() {{
 }}
 
 build() {{''', 1)
+    elif kind == 'immutable':
+        names = ['dot-readonly', 'dot-readonly.service', 'dot-snapshot', '00-dot-snapshot.hook', '01-dot-unlock.hook', '99-dot-lock.hook']
+        s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
+        s += arr('depends', d['depends']) + "options=('!debug')\n"
+        s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
+        s += '''
+package() {
+  install -Dm755 dot-readonly dot-snapshot -t "$pkgdir/usr/bin"
+  install -Dm644 dot-readonly.service -t "$pkgdir/usr/lib/systemd/system"
+  printf '#!/bin/sh\\nexec /usr/bin/dot-readonly disable "$@"\\n' > "$pkgdir/usr/bin/dot-unlock"
+  printf '#!/bin/sh\\nexec /usr/bin/dot-readonly enable "$@"\\n' > "$pkgdir/usr/bin/dot-lock"
+  chmod 755 "$pkgdir/usr/bin/dot-unlock" "$pkgdir/usr/bin/dot-lock"
+  install -Dm644 00-dot-snapshot.hook 01-dot-unlock.hook 99-dot-lock.hook -t "$pkgdir/usr/share/libalpm/hooks"
+}
+'''
+        for n in names: extra_files[n] = open('files/immutable/' + n).read()
     elif kind == 'lzfse':
         s = HEAD + '''pkgname=lzfse
 pkgver=1.0

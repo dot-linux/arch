@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# dot-snapshot: read-only snapshots of the system in /.snapshots, kept for rollback.
+#
+#   dot-snapshot [reason]   take one (pacman does this before every transaction)
+#   dot-snapshot list       show them
+set -Eeuo pipefail
+
+DIR=/.snapshots
+KEEP=${DOT_SNAPSHOTS_KEEP:-8}
+
+[[ ${1:-} == list ]] && { btrfs subvolume list -o "$DIR" 2>/dev/null | sed 's|.*path ||'; exit 0; }
+[[ $EUID == 0 ]] || { echo "dot-snapshot: run it as root" >&2; exit 1; }
+# Without the snapshots subvolume (another file system, an installer image) there is nothing to do.
+mountpoint -q "$DIR" && [[ $(findmnt -no FSTYPE /) == btrfs ]] || exit 0
+
+name=$(date +%Y%m%d-%H%M%S)-${1:-manual}
+btrfs subvolume snapshot -r / "$DIR/$name" >/dev/null
+echo "dot-snapshot: $name"
+
+# Keep the newest $KEEP.
+mapfile -t old < <(ls -1 "$DIR" | sort | head -n -"$KEEP")
+for s in "${old[@]}"; do btrfs subvolume delete "$DIR/$s" >/dev/null; done

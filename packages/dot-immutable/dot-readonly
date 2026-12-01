@@ -1,0 +1,76 @@
+#!/usr/bin/bash
+# dot-readonly: look at, open and close the read-only system of Dot (ADR 0002).
+#
+#   dot-readonly status    shows whether the system is locked
+#   dot-readonly disable   opens it (dot-unlock)
+#   dot-readonly enable    closes it again (dot-lock)
+#
+# What is locked is the system itself, /usr and /boot. /etc, /var, /home and /Applications
+# stay writable. Opened, the system stays writable until it is locked again or the machine
+# restarts. Changes made to the system itself are lost when an image update replaces it;
+# keep your own files in /home, /Applications and /etc.
+set -Eeuo pipefail
+
+PATHS=(/usr /boot)
+RUN=/run/dot
+WAS_LOCKED=$RUN/was-locked
+
+path_locked() { mountpoint -q "$1" && [[ ,$(findmnt -no OPTIONS --mountpoint "$1" | head -1), == *,ro,* ]]; }
+is_locked() { local p; for p in "${PATHS[@]}"; do path_locked "$p" || return 1; done; }
+say() { [[ ${QUIET:-0} == 1 ]] || echo "$@"; }
+need_root() { [[ $EUID == 0 ]] || { echo "dot-readonly: run it as root (sudo $0 ${1:-})" >&2; exit 1; }; }
+
+lock_all() {
+  local p
+  for p in "${PATHS[@]}"; do
+    mountpoint -q "$p" || mount --bind "$p" "$p"
+    mount -o remount,bind,ro "$p"
+  done
+}
+unlock_all() {
+  local p
+  for p in "${PATHS[@]}"; do
+    mountpoint -q "$p" && mount -o remount,bind,rw "$p"
+  done
+  return 0
+}
+
+cmd=${1:-status}
+[[ ${2:-} == --quiet ]] && QUIET=1
+
+case $cmd in
+  status)
+    if is_locked; then echo "The system is locked (/usr and /boot are read-only)."; else echo "The system is unlocked (writable)."; exit 1; fi
+    ;;
+  disable|unlock)
+    need_root "$cmd"
+    if ! is_locked; then say "Already unlocked."; exit 0; fi
+    unlock_all
+    say "Unlocked. Lock it again with dot-lock, or restart."
+    say "Changes to the system itself are replaced by image updates; /home, /Applications and /etc are kept."
+    ;;
+  enable|lock)
+    need_root "$cmd"
+    if is_locked; then say "Already locked."; exit 0; fi
+    sync
+    if lock_all; then say "Locked."; else
+      echo "dot-readonly: cannot lock yet, something still has files open for writing." >&2; exit 1
+    fi
+    ;;
+  boot-lock)
+    need_root "$cmd"; lock_all ;;
+  hook-pre)
+    # pacman, before a transaction: remember whether to lock again, then open the system
+    need_root "$cmd"; mkdir -p "$RUN"
+    if is_locked; then : > "$WAS_LOCKED"; unlock_all; fi
+    ;;
+  hook-post)
+    need_root "$cmd"
+    if [[ -e $WAS_LOCKED ]]; then
+      sync; lock_all || echo "dot-readonly: left unlocked, lock it with dot-lock" >&2
+      rm -f "$WAS_LOCKED"
+    fi
+    ;;
+  *)
+    echo "usage: dot-readonly status|disable|enable" >&2; exit 2 ;;
+esac
