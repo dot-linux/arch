@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/system-monitor'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'icu')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/system-monitor.git#branch=main")
 sha256sums=('SKIP')
 

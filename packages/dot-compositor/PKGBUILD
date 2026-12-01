@@ -9,6 +9,7 @@ license=('BSD-3-Clause' 'APSL-2.0')
 depends=('dot-toolkit' 'dot-framework' 'wayland' 'seatd' 'libdrm' 'mesa' 'libglvnd' 'libxkbcommon' 'libinput' 'systemd-libs' 'pam' 'pipewire' 'harfbuzz' 'freetype2' 'fontconfig' 'icu' 'libxcb' 'xcb-util' 'xcb-util-wm' 'xorg-xwayland')
 makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git' 'ninja')
 optdepends=('appmenu-gtk-module: menus of GTK applications in the menu bar')
+options=('!debug')
 source=("git+https://github.com/dot-linux/dot-compositor.git#branch=main")
 sha256sums=('SKIP')
 

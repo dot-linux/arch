@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/terminal'
 license=('MIT')
 depends=('dot-toolkit' 'pcre2' 'libxkbcommon')
 makedepends=('cmake' 'pkgconf' 'dot-ghostty-vt' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/terminal.git#branch=main")
 sha256sums=('SKIP')
 

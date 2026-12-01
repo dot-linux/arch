@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/dot-framework'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'abseil-cpp' 'fontconfig' 'freetype2' 'harfbuzz' 'highway' 'icu' 'libjpeg-turbo' 'lcms2' 'openjpeg2' 'libpng' 'systemd-libs' 'pipewire' 'zlib' 'bluez' 'gnome-keyring' 'networkmanager' 'pipewire-pulse' 'upower' 'wireplumber')
 makedepends=('cmake' 'pkgconf' 'git' 'python' 'clang' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/dot-framework.git#branch=main")
 sha256sums=('SKIP')
 

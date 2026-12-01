@@ -7,6 +7,7 @@ arch=(any)
 url='https://github.com/dot-linux/icons'
 license=('GPL-3.0-only')
 makedepends=('cmake' 'gtk-update-icon-cache' 'git' 'ninja')
+options=('!debug')
 install=dot-icon-theme.install
 source=("git+https://github.com/dot-linux/icons.git#branch=main")
 sha256sums=('SKIP')

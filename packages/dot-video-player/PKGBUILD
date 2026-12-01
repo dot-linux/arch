@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/video-player'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'icu' 'mpv')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/video-player.git#branch=main")
 sha256sums=('SKIP')
 

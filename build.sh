@@ -69,6 +69,8 @@ done
 if ls "$OUT"/*.pkg.tar.zst >/dev/null 2>&1; then
   rm -f "$OUT"/dot.db* "$OUT"/dot.files*
   repo-add -q "$OUT/dot.db.tar.gz" "$OUT"/*.pkg.tar.zst
-  cp -L "$OUT/dot.db.tar.gz" "$OUT/dot.db"; cp -L "$OUT/dot.files.tar.gz" "$OUT/dot.files"
+  # Release assets must be files, not the symlinks repo-add leaves.
+  rm -f "$OUT/dot.db" "$OUT/dot.files"
+  cp "$OUT/dot.db.tar.gz" "$OUT/dot.db"; cp "$OUT/dot.files.tar.gz" "$OUT/dot.files"
 fi
 ((${#failed[@]} == 0)) || { echo "Failed: ${failed[*]}"; exit 1; }

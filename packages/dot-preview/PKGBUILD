@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/preview'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'dot-framework' 'libpng')
 makedepends=('cmake' 'gettext' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/preview.git#branch=main")
 sha256sums=('SKIP')
 

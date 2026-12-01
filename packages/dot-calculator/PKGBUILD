@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/calculator'
 license=('BSD-3-Clause')
 depends=('dot-toolkit')
 makedepends=('cmake' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/calculator.git#branch=main")
 sha256sums=('SKIP')
 

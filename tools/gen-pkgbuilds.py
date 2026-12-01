@@ -113,6 +113,7 @@ def common(name, d, arch='(x86_64 aarch64)'):
     make = d['make'] + (['ninja'] if 'cmake' in d['make'] else [])
     s += arr('depends', d['depends']) + arr('makedepends', make)
     if d.get('opt'): s += arr('optdepends', d['opt'])
+    s += "options=('!debug')\n"
     return s
 
 VCS_SRC = lambda repo: f"source=(\"git+{ORG}/{repo}.git#branch=main\")\nsha256sums=('SKIP')\n"
@@ -240,7 +241,7 @@ sha256sums=('333dfce97641ef9b536bb9e08907ad86abaaada50e8f7417b70d9284adef37aa'
             '91a4e10960a52bf5bf4b15aa2a2cddaff8a89d6cd903d3055bda4fd17de3356d'
             'SKIP')
 noextract=("libghostty-vt-$pkgver-deps.tar.gz")
-options=(!strip staticlibs)
+options=(!strip !debug staticlibs)
 
 prepare() {{
   mkdir -p zigdeps

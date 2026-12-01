@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/plymouth-theme'
 license=('GPL-3.0-only')
 depends=('plymouth')
 makedepends=('git')
+options=('!debug')
 install=dot-plymouth-theme.install
 source=("git+https://github.com/dot-linux/plymouth-theme.git#branch=main")
 sha256sums=('SKIP')

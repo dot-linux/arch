@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/dot-dm'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'dot-compositor' 'pam' 'systemd-libs')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=(dot-dm.sysusers dot-dm.tmpfiles dot-dm.pam dot-dm-greeter.pam "git+https://github.com/dot-linux/dot-dm.git#branch=main")
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 

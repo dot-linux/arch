@@ -9,6 +9,7 @@ license=('BSD-3-Clause')
 depends=('xdg-desktop-portal' 'dot-toolkit' 'wayland' 'libdrm' 'mesa' 'pipewire' 'systemd-libs')
 makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git' 'ninja')
 optdepends=('dot-compositor: the screen to share')
+options=('!debug')
 source=("git+https://github.com/dot-linux/xdg-desktop-portal-dot.git#branch=main")
 sha256sums=('SKIP')
 

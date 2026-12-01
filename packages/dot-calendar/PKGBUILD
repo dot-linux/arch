@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/calendar'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'curl' 'libical' 'icu')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/calendar.git#branch=main")
 sha256sums=('SKIP')
 

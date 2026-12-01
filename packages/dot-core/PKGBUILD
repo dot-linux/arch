@@ -9,6 +9,7 @@ license=('BSD-3-Clause')
 depends=('dot-toolkit' 'dot-framework' 'accountsservice' 'acl' 'packagekit' 'polkit' 'gsettings-desktop-schemas' 'wayland' 'ffmpeg' 'libva' 'libdrm' 'mesa' 'systemd-libs' 'fontconfig' 'icu' 'pipewire')
 makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git' 'ninja')
 optdepends=('libva-mesa-driver: hardware video decoding')
+options=('!debug')
 source=(dot-core.tmpfiles "git+https://github.com/dot-linux/dot-core.git#branch=main")
 sha256sums=('SKIP' 'SKIP')
 

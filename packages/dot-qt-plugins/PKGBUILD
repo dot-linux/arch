@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/qt-plugins'
 license=('BSD-3-Clause')
 depends=('qt6-base' 'qt6-declarative' 'libheif' 'libjxl' 'librsvg' 'wayland')
 makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git' 'vulkan-headers' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/qt-plugins.git#branch=main")
 sha256sums=('SKIP')
 

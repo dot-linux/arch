@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/settings'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'dot-framework' 'dot-wallpapers' 'power-profiles-daemon' 'icu' 'libxcrypt' 'expat' 'fontconfig' 'pipewire' 'systemd-libs' 'libxcursor' 'libxkbcommon')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/settings.git#branch=main")
 sha256sums=('SKIP')
 

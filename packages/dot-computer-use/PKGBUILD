@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/dot-computer-use'
 license=('BSD-3-Clause')
 depends=('dot-compositor')
 makedepends=('cargo' 'git')
+options=('!debug')
 source=("git+https://github.com/dot-linux/dot-computer-use.git#branch=main")
 sha256sums=('SKIP')
 

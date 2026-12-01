@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/disk-utility'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'btrfs-progs' 'dosfstools' 'e2fsprogs' 'exfatprogs' 'ntfs-3g' 'polkit' 'udisks2' 'xfsprogs')
 makedepends=('cmake' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/disk-utility.git#branch=main")
 sha256sums=('SKIP')
 

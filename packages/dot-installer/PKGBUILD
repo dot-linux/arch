@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/dot-installer'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'dosfstools' 'e2fsprogs' 'util-linux' 'squashfs-tools')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/dot-installer.git#branch=main")
 sha256sums=('SKIP')
 

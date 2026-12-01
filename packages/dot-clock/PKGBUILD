@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/clock'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'tzdata' 'icu' 'pipewire')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/clock.git#branch=main")
 sha256sums=('SKIP')
 

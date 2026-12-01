@@ -8,6 +8,7 @@ url='https://github.com/dot-linux/text-editor'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'icu' 'pcre2')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
+options=('!debug')
 source=("git+https://github.com/dot-linux/text-editor.git#branch=main")
 sha256sums=('SKIP')
 
