@@ -1,0 +1,36 @@
+#!/usr/bin/bash
+# pacman for the locked Dot system: opens /usr and /boot for operations that change the
+# system, and locks them again afterwards. Everything else goes straight to pacman.
+#
+# This sits in /usr/local/bin so it comes first for sudo and for tools that call pacman
+# (makepkg, AUR helpers). pacman itself checks free space on /usr before any hook can run,
+# and a read-only /usr fails that check, so the system has to be opened before pacman starts.
+real=/usr/bin/pacman
+op=; flags=
+for a in "$@"; do
+  case $a in
+    --sync) op=S ;;
+    --upgrade) op=U ;;
+    --remove) op=R ;;
+    --query|--files|--database|--deptest|--version) op=Q ;;
+    --search|--info|--list|--groups|--print|--print-format*|--clean) flags+=x ;;
+    --*) ;;
+    -*)
+      letters=${a#-}
+      for ((i = 0; i < ${#letters}; i++)); do
+        c=${letters:i:1}
+        case $c in
+          [A-Z]) [[ $c =~ [SUR] ]] && op=$c || op=Q ;;
+          [silgpc]) flags+=x ;;
+        esac
+      done ;;
+  esac
+done
+
+if [[ $EUID == 0 && $op =~ ^[SUR]$ && -z $flags && -x /usr/bin/dot-readonly ]]; then
+  /usr/bin/dot-readonly hook-pre || exit 1
+  trap '/usr/bin/dot-readonly hook-post' EXIT
+  "$real" "$@"
+  exit $?
+fi
+exec "$real" "$@"

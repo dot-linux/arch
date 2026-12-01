@@ -2,14 +2,14 @@
 pkgname=dot-immutable
 pkgver=1.0
 pkgrel=1
-pkgdesc='Read-only system for Dot: dot-lock, dot-unlock, snapshots and the pacman hooks that go with them'
+pkgdesc='Read-only system for Dot: dot-lock, dot-unlock, snapshots and a pacman wrapper that opens and closes it'
 arch=(any)
 url='https://github.com/dot-linux/arch'
 license=('BSD-3-Clause')
 depends=('btrfs-progs' 'util-linux' 'pacman')
 options=('!debug')
-source=(dot-readonly dot-readonly.service dot-snapshot 00-dot-snapshot.hook 01-dot-unlock.hook 99-dot-lock.hook)
-sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+source=(dot-readonly dot-readonly.service dot-snapshot dot-pacman 00-dot-snapshot.hook)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 dot-readonly dot-snapshot -t "$pkgdir/usr/bin"
@@ -17,5 +17,6 @@ package() {
   printf '#!/bin/sh\nexec /usr/bin/dot-readonly disable "$@"\n' > "$pkgdir/usr/bin/dot-unlock"
   printf '#!/bin/sh\nexec /usr/bin/dot-readonly enable "$@"\n' > "$pkgdir/usr/bin/dot-lock"
   chmod 755 "$pkgdir/usr/bin/dot-unlock" "$pkgdir/usr/bin/dot-lock"
-  install -Dm644 00-dot-snapshot.hook 01-dot-unlock.hook 99-dot-lock.hook -t "$pkgdir/usr/share/libalpm/hooks"
+  install -Dm755 dot-pacman "$pkgdir/usr/local/bin/pacman"
+  install -Dm644 00-dot-snapshot.hook -t "$pkgdir/usr/share/libalpm/hooks"
 }
