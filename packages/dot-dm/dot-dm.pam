@@ -1,0 +1,14 @@
+#%PAM-1.0
+# Login stack of the Dot display manager on Arch Linux (the upstream file uses
+# Debian's common-* stacks and SELinux). system-login brings pam_systemd, which
+# makes the logind session the desktop needs.
+auth     requisite  pam_nologin.so
+auth     required   pam_succeed_if.so user != root quiet_success
+auth     include    system-login
+-auth    optional   pam_gnome_keyring.so
+account  include    system-login
+password include    system-login
+-password optional  pam_gnome_keyring.so use_authtok
+session  optional   pam_keyinit.so force revoke
+session  include    system-login
+-session optional   pam_gnome_keyring.so auto_start

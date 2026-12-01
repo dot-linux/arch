@@ -8,8 +8,8 @@ url='https://github.com/dot-linux/dot-dm'
 license=('BSD-3-Clause')
 depends=('dot-toolkit' 'dot-compositor' 'pam' 'systemd-libs')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
-source=(dot-dm.sysusers dot-dm.tmpfiles "git+https://github.com/dot-linux/dot-dm.git#branch=main")
-sha256sums=('SKIP' 'SKIP' 'SKIP')
+source=(dot-dm.sysusers dot-dm.tmpfiles dot-dm.pam dot-dm-greeter.pam "git+https://github.com/dot-linux/dot-dm.git#branch=main")
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 
 pkgver() {
   cd dot-dm
@@ -26,5 +26,7 @@ package() {
   install -Dm644 "$srcdir/dot-dm.sysusers" "$pkgdir/usr/lib/sysusers.d/dot-dm.conf"
   install -Dm644 "$srcdir/dot-dm.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/dot-dm.conf"
   DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$srcdir/dot-dm.pam" "$pkgdir/etc/pam.d/dot-dm"
+  install -Dm644 "$srcdir/dot-dm-greeter.pam" "$pkgdir/etc/pam.d/dot-dm-greeter"
   install -Dm644 dot-dm/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
 }

@@ -296,6 +296,12 @@ package() {{
         extra_files[f'{name}.tmpfiles'] = 'd /var/lib/dot-dm 0755 root root -\n'
         s = s.replace('package() {', f'package() {{\n  install -Dm644 "$srcdir/{name}.sysusers" "$pkgdir/usr/lib/sysusers.d/{name}.conf"\n  install -Dm644 "$srcdir/{name}.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/{name}.conf"', 1)
         s = s.replace('install=dm.install', '')
+        # Arch has no common-* stacks; the upstream PAM files are replaced by ones of our own.
+        extra_files['dot-dm.pam'] = open('files/dot-dm.pam').read()
+        extra_files['dot-dm-greeter.pam'] = open('files/dot-dm-greeter.pam').read()
+        s = s.replace("source=(dot-dm.sysusers dot-dm.tmpfiles ", "source=(dot-dm.sysusers dot-dm.tmpfiles dot-dm.pam dot-dm-greeter.pam ", 1)
+        s = s.replace("sha256sums=('SKIP' 'SKIP' 'SKIP')", "sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')", 1)
+        s = s.replace('  install -Dm644 dot-dm/LICENSE', '  install -Dm644 "$srcdir/dot-dm.pam" "$pkgdir/etc/pam.d/dot-dm"\n  install -Dm644 "$srcdir/dot-dm-greeter.pam" "$pkgdir/etc/pam.d/dot-dm-greeter"\n  install -Dm644 dot-dm/LICENSE', 1)
         s += ''
     if d.get('tmpfiles') == 'dot-core':
         extra_files['dot-core.tmpfiles'] = ('d /Applications 2775 root wheel -\n'
