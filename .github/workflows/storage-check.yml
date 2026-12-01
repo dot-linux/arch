@@ -1,0 +1,33 @@
+name: Storage check
+
+# Manual only. Writes, reads and deletes one small object in the nightly storage and
+# reports whether anonymous reads work. Prints no credentials.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+      ENDPOINT: ${{ vars.STORAGE_ENDPOINT }}
+      BUCKET: ${{ vars.STORAGE_BUCKET }}
+    steps:
+      - name: Check
+        run: |
+          set -u
+          case "$ENDPOINT" in http*) ;; *) ENDPOINT="https://$ENDPOINT" ;; esac
+          HOST="${ENDPOINT#https://}"
+          export AWS_DEFAULT_REGION="$(echo "$HOST" | sed -n 's/^s3\.\([^.]*\)\..*/\1/p')"
+          echo "host=$HOST region=${AWS_DEFAULT_REGION:-unknown}"
+          KEY="storage-check/$(date -u +%Y%m%dT%H%M%SZ).txt"
+          echo "storage check" > probe.txt
+          aws s3 cp probe.txt "s3://$BUCKET/$KEY" --endpoint-url "$ENDPOINT" --only-show-errors && echo "write: ok"
+          aws s3 cp "s3://$BUCKET/$KEY" probe-back.txt --endpoint-url "$ENDPOINT" --only-show-errors && echo "read with key: ok"
+          echo "anonymous read: HTTP $(curl -s -o /dev/null -w '%{http_code}' "https://$BUCKET.$HOST/$KEY")"
+          aws s3 rm "s3://$BUCKET/$KEY" --endpoint-url "$ENDPOINT" --only-show-errors && echo "delete: ok"
