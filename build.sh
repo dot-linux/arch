@@ -49,7 +49,12 @@ for p in "${packages[@]}"; do
   dir="$HERE/packages/$p"
   [[ -f "$dir/PKGBUILD" ]] || { echo "no PKGBUILD for $p"; failed+=("$p"); echo "::endgroup::"; continue; }
   sudo pacman -Sy --noconfirm >/dev/null
-  if (cd "$dir" && makepkg -s --noconfirm --needed -f --skippgpcheck); then
+  built=0
+  (cd "$dir" && makepkg -s --noconfirm --needed -f --skippgpcheck) && built=1
+  # The sources and the build tree of a package are of no use once it is packaged, and Skia and
+  # PDFium are large: on a runner with 14 GB the next package would run out of disk.
+  rm -rf "$dir/src" "$dir/pkg"
+  if [[ $built == 1 ]]; then
     for f in "$dir"/*.pkg.tar.zst; do
       cp "$f" "$REPO/" && cp "$f" "$OUT/"
       repo-add -q "$REPO/dot-local.db.tar.gz" "$REPO/$(basename "$f")"
