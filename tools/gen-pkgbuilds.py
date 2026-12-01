@@ -44,6 +44,7 @@ pkg('dot-core', 'dot-core', 'Dot core services: appearance, sessions, policies, 
 pkg('dot-dm', 'dot-dm', 'Dot display manager: login screen and session start', BSD,
     ['dot-toolkit', 'dot-compositor', 'pam', 'systemd-libs'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF',
     sysusers='dot-dm', install='dm')
+pkg('lzfse', 'lzfse', 'LZFSE compression library and command line tool (Apple, BSD-3-Clause)', BSD, [], ['cmake', 'ninja'], kind='lzfse')
 pkg('dot-filemanager', 'filemanager', 'Dot file manager', BSD,
     ['dot-toolkit', 'dot-framework', 'udisks2', 'util-linux', 'fuse3', 'libarchive', 'bzip2', 'icu', 'lzfse', 'xz', 'libmtp',
      'smbclient', 'libssh', 'systemd-libs', 'libzip', 'zlib'],
@@ -71,7 +72,7 @@ pkg('dot-text-editor', 'text-editor', 'Dot text editor', BSD, ['dot-toolkit', 'i
 pkg('dot-video-player', 'video-player', 'Dot video player', BSD, ['dot-toolkit', 'icu', 'mpv'], ['cmake', 'pkgconf', 'git'],
     '-DBUILD_TESTING=OFF')
 pkg('dot-calendar', 'calendar', 'Dot calendar', BSD, ['dot-toolkit', 'curl', 'libical', 'icu'], ['cmake', 'pkgconf', 'git'],
-    '-DBUILD_TESTING=OFF')
+    '-DBUILD_TESTING=OFF', skip=True)
 pkg('dot-calculator', 'calculator', 'Dot calculator', BSD, ['dot-toolkit'], ['cmake', 'git'], '-DBUILD_TESTING=OFF')
 pkg('dot-preview', 'preview', 'Dot image and PDF viewer', BSD, ['dot-toolkit', 'dot-framework', 'libpng'],
     ['cmake', 'gettext', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
@@ -86,12 +87,13 @@ pkg('dot-computer-use', 'dot-computer-use', 'Lets MCP agents see and drive the D
 pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
     ['dot-toolkit', 'dosfstools', 'e2fsprogs', 'util-linux', 'squashfs-tools'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
 
-DESKTOP = ['dot-calculator', 'dot-calendar', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
+DESKTOP = ['dot-calculator', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
            'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
     opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser'])
+# dot-calendar is left out until it is ported to libical 4 (Arch has dropped the libical 3 API it uses).
 
 def ver(repo):
     return {'dot-toolkit':'1.0','dot-framework':'1.0','dot-ghostty-vt':'1.0.1'}.get(repo, '1.0')
@@ -194,6 +196,29 @@ prepare() {{
 }}
 
 build() {{''', 1)
+    elif kind == 'lzfse':
+        s = HEAD + '''pkgname=lzfse
+pkgver=1.0
+pkgrel=1
+pkgdesc='LZFSE compression library and command line tool'
+arch=(x86_64 aarch64)
+url='https://github.com/lzfse/lzfse'
+license=('BSD-3-Clause')
+makedepends=('cmake' 'ninja')
+source=("lzfse-$pkgver.tar.gz::https://github.com/lzfse/lzfse/archive/refs/tags/lzfse-$pkgver.tar.gz")
+sha256sums=('cf85f373f09e9177c0b21dbfbb427efaedc02d035d2aade65eb58a3cbf9ad267')
+
+build() {
+  cmake -S "lzfse-lzfse-$pkgver" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
+    -DCMAKE_INSTALL_LIBDIR=lib
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "lzfse-lzfse-$pkgver/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
+'''
     elif kind == 'ghostty':
         s = HEAD + f'''pkgname={name}
 pkgver=1.0.1
@@ -218,7 +243,7 @@ options=(!strip staticlibs)
 
 prepare() {{
   mkdir -p zigdeps
-  tar -xzf "libghostty-vt-$pkgver-deps.tar.gz" -C zigdeps
+  tar -xzf "libghostty-vt-$pkgver-deps.tar.gz" -C zigdeps --strip-components=1
 }}
 
 build() {{
@@ -289,6 +314,7 @@ def visit(n, seen=()):
     if n in order or n not in P: return
     for x in P[n]['depends'] + P[n]['make']: visit(x)
     order.append(n)
-for n in P: visit(n)
+for n in P:
+    if not P[n].get("skip"): visit(n)
 open('build-order', 'w').write('# Packages in the order they can be built (dependencies first).\n' + '\n'.join(order) + '\n')
 print(len(P), 'packages; order:', ' '.join(order))

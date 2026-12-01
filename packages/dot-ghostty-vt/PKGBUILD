@@ -22,7 +22,7 @@ options=(!strip staticlibs)
 
 prepare() {
   mkdir -p zigdeps
-  tar -xzf "libghostty-vt-$pkgver-deps.tar.gz" -C zigdeps
+  tar -xzf "libghostty-vt-$pkgver-deps.tar.gz" -C zigdeps --strip-components=1
 }
 
 build() {

@@ -8,6 +8,7 @@ dot-plymouth-theme
 dot-core
 dot-compositor
 dot-dm
+lzfse
 dot-filemanager
 dot-ghostty-vt
 dot-terminal
@@ -18,7 +19,6 @@ dot-disk-utility
 dot-clock
 dot-text-editor
 dot-video-player
-dot-calendar
 dot-calculator
 dot-preview
 dot-computer-use
