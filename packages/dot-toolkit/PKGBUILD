@@ -1,0 +1,35 @@
+# Maintainer: Dot contributors
+pkgname=dot-toolkit
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot UI toolkit: a Wayland client toolkit drawing with Skia on GLES'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/dot-toolkit'
+license=('BSD-3-Clause')
+depends=('libglvnd' 'wayland' 'libxkbcommon' 'systemd-libs' 'fontconfig' 'freetype2' 'harfbuzz' 'icu' 'libpng' 'libjpeg-turbo' 'zlib' 'expat' 'libwebp' 'libtiff' 'libheif' 'libjxl')
+makedepends=('cmake' 'clang' 'gn' 'ninja' 'python' 'pkgconf' 'wayland-protocols' 'git')
+source=("git+https://github.com/dot-linux/dot-toolkit.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd dot-toolkit
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd dot-toolkit
+  scripts/fetch-skia.sh
+  ln -sf /usr/bin/gn third_party/skia/bin/gn
+}
+
+build() {
+  # Skia is fetched at its pinned revision; the build uses the system GN.
+  cmake -S dot-toolkit -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 dot-toolkit/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

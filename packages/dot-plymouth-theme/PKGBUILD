@@ -1,0 +1,26 @@
+# Maintainer: Dot contributors
+pkgname=dot-plymouth-theme
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot boot splash (Plymouth) and boot menu (GRUB) themes'
+arch=(any)
+url='https://github.com/dot-linux/plymouth-theme'
+license=('GPL-3.0-only')
+depends=('plymouth')
+makedepends=('git')
+install=dot-plymouth-theme.install
+source=("git+https://github.com/dot-linux/plymouth-theme.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd plymouth-theme
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  cd plymouth-theme
+  install -d "$pkgdir/usr/share/plymouth/themes" "$pkgdir/usr/share/grub/themes"
+  cp -a dot-logo dot-text "$pkgdir/usr/share/plymouth/themes/"
+  cp -a grub/dot "$pkgdir/usr/share/grub/themes/"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
+}

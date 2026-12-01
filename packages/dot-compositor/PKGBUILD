@@ -1,0 +1,29 @@
+# Maintainer: Dot contributors
+pkgname=dot-compositor
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot Wayland compositor and desktop shell'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/dot-compositor'
+license=('BSD-3-Clause' 'APSL-2.0')
+depends=('dot-toolkit' 'dot-framework' 'wayland' 'seatd' 'libdrm' 'mesa' 'libglvnd' 'libxkbcommon' 'libinput' 'systemd-libs' 'pam' 'pipewire' 'harfbuzz' 'freetype2' 'fontconfig' 'icu' 'libxcb' 'xcb-util' 'xcb-util-wm' 'xorg-xwayland')
+makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git')
+optdepends=('appmenu-gtk-module: menus of GTK applications in the menu bar')
+source=("git+https://github.com/dot-linux/dot-compositor.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd dot-compositor
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S dot-compositor -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF -DDOT_ENABLE_XWAYLAND=ON
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 dot-compositor/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

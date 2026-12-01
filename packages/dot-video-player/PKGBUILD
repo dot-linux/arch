@@ -1,0 +1,28 @@
+# Maintainer: Dot contributors
+pkgname=dot-video-player
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot video player'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/video-player'
+license=('BSD-3-Clause')
+depends=('dot-toolkit' 'icu' 'mpv')
+makedepends=('cmake' 'pkgconf' 'git')
+source=("git+https://github.com/dot-linux/video-player.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd video-player
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S video-player -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 video-player/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

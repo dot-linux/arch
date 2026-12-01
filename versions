@@ -1,0 +1,28 @@
+# Upstream version of each project. The Debian changelogs (and the Arch
+# PKGBUILDs) follow these; debian/build.sh checks that they do.
+dot-toolkit 1.0
+dot-framework 1.0
+qt-plugins 1.0
+icons 1.0
+wallpapers 1.0
+plymouth-theme 1.0
+dot-core 1.0
+dot-dm 1.0
+filemanager 1.0
+dot-ghostty-vt 1.0.1
+terminal 1.0
+xdg-desktop-portal-dot 1.0
+settings 1.0
+system-monitor 1.0
+disk-utility 1.0
+clock 1.0
+text-editor 1.0
+video-player 1.0
+calendar 1.0
+calculator 1.0
+preview 1.0
+dot-compositor 1.0
+dot-computer-use 1.0
+dot-installer 1.0
+dot-webkit 2.54.2
+dot-desktop 1.0

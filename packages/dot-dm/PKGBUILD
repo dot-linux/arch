@@ -1,0 +1,30 @@
+# Maintainer: Dot contributors
+pkgname=dot-dm
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot display manager: login screen and session start'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/dot-dm'
+license=('BSD-3-Clause')
+depends=('dot-toolkit' 'dot-compositor' 'pam' 'systemd-libs')
+makedepends=('cmake' 'pkgconf' 'git')
+source=(dot-dm.sysusers dot-dm.tmpfiles "git+https://github.com/dot-linux/dot-dm.git#branch=main")
+sha256sums=('SKIP' 'SKIP' 'SKIP')
+
+pkgver() {
+  cd dot-dm
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S dot-dm -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  install -Dm644 "$srcdir/dot-dm.sysusers" "$pkgdir/usr/lib/sysusers.d/dot-dm.conf"
+  install -Dm644 "$srcdir/dot-dm.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/dot-dm.conf"
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 dot-dm/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

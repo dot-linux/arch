@@ -1,0 +1,26 @@
+# Packages in the order they can be built (dependencies first).
+dot-toolkit
+dot-framework
+dot-qt-plugins
+dot-icon-theme
+dot-wallpapers
+dot-plymouth-theme
+dot-core
+dot-compositor
+dot-dm
+dot-filemanager
+dot-ghostty-vt
+dot-terminal
+xdg-desktop-portal-dot
+dot-settings
+dot-system-monitor
+dot-disk-utility
+dot-clock
+dot-text-editor
+dot-video-player
+dot-calendar
+dot-calculator
+dot-preview
+dot-computer-use
+dot-installer
+dot-desktop

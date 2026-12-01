@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Generate the PKGBUILDs under packages/ from the table below.
+
+The table follows the Debian packaging of the same project (build and runtime
+dependencies), translated to Arch package names. Run from the repository root:
+    python3 -I tools/gen-pkgbuilds.py
+"""
+import os, textwrap
+
+ORG = 'https://github.com/dot-linux'
+TOOLKIT_DEPS = ['dot-toolkit']
+
+# name: (repo, description, license, depends, makedepends, extra cmake flags, kind)
+# kind: cmake (default) | any (architecture independent) | special
+P = {}
+def pkg(name, repo, desc, lic, depends, make=(), flags='', kind='cmake', **kw):
+    P[name] = dict(repo=repo, desc=desc, lic=lic, depends=list(depends), make=list(make), flags=flags, kind=kind, **kw)
+
+BSD = 'BSD-3-Clause'
+GL = ['libglvnd', 'wayland', 'libxkbcommon', 'systemd-libs', 'fontconfig', 'freetype2', 'harfbuzz', 'icu']
+
+pkg('dot-toolkit', 'dot-toolkit', 'Dot UI toolkit: a Wayland client toolkit drawing with Skia on GLES', BSD,
+    GL + ['libpng', 'libjpeg-turbo', 'zlib', 'expat', 'libwebp', 'libtiff', 'libheif', 'libjxl'],
+    ['cmake', 'clang', 'gn', 'ninja', 'python', 'pkgconf', 'wayland-protocols', 'git'],
+    kind='toolkit')
+pkg('dot-framework', 'dot-framework', 'Dot system clients and services libraries (audio, network, Bluetooth, power, PDF)', BSD,
+    ['dot-toolkit', 'abseil-cpp', 'fontconfig', 'freetype2', 'harfbuzz', 'highway', 'icu', 'libjpeg-turbo', 'lcms2',
+     'openjpeg2', 'libpng', 'systemd-libs', 'pipewire', 'zlib', 'bluez', 'gnome-keyring', 'networkmanager',
+     'pipewire-pulse', 'upower', 'wireplumber'],
+    ['cmake', 'pkgconf', 'git', 'python', 'clang', 'ninja'], kind='framework')
+pkg('dot-qt-plugins', 'qt-plugins', 'Qt 6 platform plugins that make Qt applications look right on Dot', BSD,
+    ['qt6-base', 'qt6-declarative', 'libheif', 'libjxl', 'librsvg', 'wayland'],
+    ['cmake', 'pkgconf', 'wayland-protocols', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-icon-theme', 'icons', 'The Dot icon theme', 'GPL-3.0-only', [], ['cmake', 'gtk-update-icon-cache', 'git'], kind='any',
+    install='icon-theme')
+pkg('dot-wallpapers', 'wallpapers', 'Dot wallpapers and account pictures', 'LicenseRef-Unsplash', [], ['cmake', 'git'], kind='any')
+pkg('dot-plymouth-theme', 'plymouth-theme', 'Dot boot splash (Plymouth) and boot menu (GRUB) themes', 'GPL-3.0-only',
+    ['plymouth'], ['git'], kind='plymouth')
+pkg('dot-core', 'dot-core', 'Dot core services: appearance, sessions, policies, screen recording', BSD,
+    ['dot-toolkit', 'dot-framework', 'accountsservice', 'acl', 'packagekit', 'polkit', 'gsettings-desktop-schemas', 'wayland',
+     'ffmpeg', 'libva', 'libdrm', 'mesa', 'systemd-libs', 'fontconfig', 'icu', 'pipewire'],
+    ['cmake', 'pkgconf', 'wayland-protocols', 'git'], '-DBUILD_TESTING=OFF',
+    opt=['libva-mesa-driver: hardware video decoding'], tmpfiles='dot-core')
+pkg('dot-dm', 'dot-dm', 'Dot display manager: login screen and session start', BSD,
+    ['dot-toolkit', 'dot-compositor', 'pam', 'systemd-libs'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF',
+    sysusers='dot-dm', install='dm')
+pkg('dot-filemanager', 'filemanager', 'Dot file manager', BSD,
+    ['dot-toolkit', 'dot-framework', 'udisks2', 'util-linux', 'fuse3', 'libarchive', 'bzip2', 'icu', 'lzfse', 'xz', 'libmtp',
+     'smbclient', 'libssh', 'systemd-libs', 'libzip', 'zlib'],
+    ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-ghostty-vt', 'dot-ghostty-vt', 'libghostty-vt as a static library for building dot-terminal', 'MIT', [], ['curl'],
+    kind='ghostty')
+pkg('dot-terminal', 'terminal', 'Dot terminal emulator', 'MIT', ['dot-toolkit', 'pcre2', 'libxkbcommon'],
+    ['cmake', 'pkgconf', 'dot-ghostty-vt', 'git'], '-DBUILD_TESTING=OFF')
+pkg('xdg-desktop-portal-dot', 'xdg-desktop-portal-dot', 'xdg-desktop-portal backend for Dot', BSD,
+    ['xdg-desktop-portal', 'dot-toolkit', 'wayland', 'libdrm', 'mesa', 'pipewire', 'systemd-libs'],
+    ['cmake', 'pkgconf', 'wayland-protocols', 'git'], '-DBUILD_TESTING=OFF', opt=['dot-compositor: the screen to share'])
+pkg('dot-settings', 'settings', 'Dot settings', BSD,
+    ['dot-toolkit', 'dot-framework', 'dot-wallpapers', 'power-profiles-daemon', 'icu', 'libxcrypt', 'expat', 'fontconfig',
+     'pipewire', 'systemd-libs', 'libxcursor', 'libxkbcommon'],
+    ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-system-monitor', 'system-monitor', 'Dot system monitor', BSD, ['dot-toolkit', 'icu'], ['cmake', 'pkgconf', 'git'],
+    '-DBUILD_TESTING=OFF')
+pkg('dot-disk-utility', 'disk-utility', 'Dot disk utility', BSD,
+    ['dot-toolkit', 'btrfs-progs', 'dosfstools', 'e2fsprogs', 'exfatprogs', 'ntfs-3g', 'polkit', 'udisks2', 'xfsprogs'],
+    ['cmake', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-clock', 'clock', 'Dot clock: world clocks, alarms, timer, stopwatch', BSD, ['dot-toolkit', 'tzdata', 'icu', 'pipewire'],
+    ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-text-editor', 'text-editor', 'Dot text editor', BSD, ['dot-toolkit', 'icu', 'pcre2'], ['cmake', 'pkgconf', 'git'],
+    '-DBUILD_TESTING=OFF')
+pkg('dot-video-player', 'video-player', 'Dot video player', BSD, ['dot-toolkit', 'icu', 'mpv'], ['cmake', 'pkgconf', 'git'],
+    '-DBUILD_TESTING=OFF')
+pkg('dot-calendar', 'calendar', 'Dot calendar', BSD, ['dot-toolkit', 'curl', 'libical', 'icu'], ['cmake', 'pkgconf', 'git'],
+    '-DBUILD_TESTING=OFF')
+pkg('dot-calculator', 'calculator', 'Dot calculator', BSD, ['dot-toolkit'], ['cmake', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-preview', 'preview', 'Dot image and PDF viewer', BSD, ['dot-toolkit', 'dot-framework', 'libpng'],
+    ['cmake', 'gettext', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
+pkg('dot-compositor', 'dot-compositor', 'Dot Wayland compositor and desktop shell', ['BSD-3-Clause', 'APSL-2.0'],
+    ['dot-toolkit', 'dot-framework', 'wayland', 'seatd', 'libdrm', 'mesa', 'libglvnd', 'libxkbcommon', 'libinput',
+     'systemd-libs', 'pam', 'pipewire', 'harfbuzz', 'freetype2', 'fontconfig', 'icu', 'libxcb', 'xcb-util', 'xcb-util-wm',
+     'xorg-xwayland', 'pipewire'],
+    ['cmake', 'pkgconf', 'wayland-protocols', 'git'], '-DBUILD_TESTING=OFF -DDOT_ENABLE_XWAYLAND=ON',
+    opt=['appmenu-gtk-module: menus of GTK applications in the menu bar'])
+pkg('dot-computer-use', 'dot-computer-use', 'Lets MCP agents see and drive the Dot desktop through the compositor', BSD,
+    ['dot-compositor'], ['cargo', 'git'], kind='cargo')
+pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
+    ['dot-toolkit', 'dosfstools', 'e2fsprogs', 'util-linux', 'squashfs-tools'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
+
+DESKTOP = ['dot-calculator', 'dot-calendar', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
+           'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
+           'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
+           'dot-wallpapers', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop']
+pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
+    opt=['dot-computer-use: agent control of the desktop', 'firefox: web browser'])
+
+def ver(repo):
+    return {'dot-toolkit':'1.0','dot-framework':'1.0','dot-ghostty-vt':'1.0.1'}.get(repo, '1.0')
+
+HEAD = '# Maintainer: Dot contributors\n'
+
+def arr(name, items):
+    items = list(dict.fromkeys(items))
+    return f"{name}=({' '.join(chr(39) + i + chr(39) for i in items)})\n" if items else ''
+
+def common(name, d, arch='(x86_64 aarch64)'):
+    repo = d['repo']; lic = d['lic'] if isinstance(d['lic'], list) else [d['lic']]
+    s = HEAD
+    s += f"pkgname={name}\npkgver={ver(repo)}\npkgrel=1\npkgdesc='{d['desc']}'\narch={arch}\n"
+    s += f"url='{ORG}/{repo}'\nlicense=({' '.join(chr(39)+l+chr(39) for l in lic)})\n"
+    s += arr('depends', d['depends']) + arr('makedepends', d['make'])
+    if d.get('opt'): s += arr('optdepends', d['opt'])
+    return s
+
+VCS_SRC = lambda repo: f"source=(\"git+{ORG}/{repo}.git#branch=main\")\nsha256sums=('SKIP')\n"
+PKGVER = lambda repo, base: f'''
+pkgver() {{
+  cd {repo}
+  printf '{base}.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}}
+'''
+LICENSE_INSTALL = lambda repo: f'  install -Dm644 {repo}/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"\n'
+
+def cmake_build(repo, flags, pre='', src=None):
+    return f'''
+build() {{
+{pre}  cmake -S {repo} -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \\
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib {flags}
+  cmake --build build
+}}
+
+package() {{
+  DESTDIR="$pkgdir" cmake --install build
+{LICENSE_INSTALL(repo)}}}
+'''
+
+def gen(name, d):
+    repo = d['repo']; kind = d['kind']; out = os.path.join('packages', name); os.makedirs(out, exist_ok=True)
+    extra_files = {}
+    if kind == 'meta':
+        s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/dot'\nlicense=('{BSD}')\n"
+        s += arr('depends', d['depends']) + arr('optdepends', d['opt'])
+        s += "source=(dot-nouveau-atomic.conf)\nsha256sums=('SKIP')\n\npackage() {\n"
+        s += "  install -Dm644 dot-nouveau-atomic.conf \"$pkgdir/etc/modprobe.d/dot-nouveau-atomic.conf\"\n}\n"
+        extra_files['dot-nouveau-atomic.conf'] = open('files/dot-nouveau-atomic.conf').read()
+    elif kind == 'any' and name == 'dot-wallpapers':
+        s = common(name, d, '(any)') + VCS_SRC(repo) + PKGVER(repo, '1.0') + cmake_build(repo, '')
+    elif kind == 'any':
+        s = common(name, d, '(any)') + f"install={name}.install\n" + VCS_SRC(repo) + PKGVER(repo, '1.0') + cmake_build(repo, '')
+        extra_files[f'{name}.install'] = '''post_install() {
+  gtk-update-icon-cache -q -t -f usr/share/icons/Dot 2>/dev/null || true
+}
+post_upgrade() { post_install; }
+'''
+    elif kind == 'plymouth':
+        s = common(name, d, '(any)') + f"install={name}.install\n" + VCS_SRC(repo) + PKGVER(repo, '1.0')
+        s += f'''
+package() {{
+  cd {repo}
+  install -d "$pkgdir/usr/share/plymouth/themes" "$pkgdir/usr/share/grub/themes"
+  cp -a dot-logo dot-text "$pkgdir/usr/share/plymouth/themes/"
+  cp -a grub/dot "$pkgdir/usr/share/grub/themes/"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
+}}
+'''
+        extra_files[f'{name}.install'] = '''post_install() {
+  # Make the Dot splash the default unless the administrator chose another.
+  if ! grep -q '^Theme=' /etc/plymouth/plymouthd.conf 2>/dev/null; then
+    plymouth-set-default-theme dot-logo 2>/dev/null || true
+  fi
+  echo "==> Add the plymouth hook to HOOKS in /etc/mkinitcpio.conf and rebuild the initramfs to see the splash."
+}
+'''
+    elif kind == 'toolkit':
+        s = common(name, d) + VCS_SRC(repo) + PKGVER(repo, '1.0')
+        s += cmake_build(repo, '-DBUILD_TESTING=OFF', pre=f'''  # Skia is fetched at its pinned revision; the build uses the system GN.
+''')
+        s = s.replace('\nbuild() {', f'''
+prepare() {{
+  cd {repo}
+  scripts/fetch-skia.sh
+  ln -sf /usr/bin/gn third_party/skia/bin/gn
+}}
+
+build() {{''', 1)
+        s += ''
+    elif kind == 'framework':
+        s = common(name, d) + VCS_SRC(repo) + PKGVER(repo, '1.0')
+        s += cmake_build(repo, '-DBUILD_TESTING=OFF')
+        s = s.replace('\nbuild() {', f'''
+prepare() {{
+  cd {repo}
+  scripts/fetch-pdfium.sh
+}}
+
+build() {{''', 1)
+    elif kind == 'ghostty':
+        s = HEAD + f'''pkgname={name}
+pkgver=1.0.1
+pkgrel=1
+pkgdesc='{d['desc']}'
+arch=(x86_64 aarch64)
+url='https://github.com/ghostty-org/ghostty'
+license=('MIT')
+makedepends=()
+source_x86_64=("zig-x86_64-linux-0.17.1.tar.xz::https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz")
+source_aarch64=("zig-aarch64-linux-0.17.1.tar.xz::https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz")
+sha256sums_x86_64=('3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a')
+sha256sums_aarch64=('a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795')
+source=("libghostty-vt-$pkgver.tar.gz::https://release.files.ghostty.org/libghostty-vt/$pkgver/libghostty-vt-$pkgver.tar.gz"
+        "libghostty-vt-$pkgver-deps.tar.gz::https://release.files.ghostty.org/libghostty-vt/$pkgver/libghostty-vt-$pkgver-deps.tar.gz"
+        dot-ghostty-vt.pc.in)
+sha256sums=('333dfce97641ef9b536bb9e08907ad86abaaada50e8f7417b70d9284adef37aa'
+            '91a4e10960a52bf5bf4b15aa2a2cddaff8a89d6cd903d3055bda4fd17de3356d'
+            'SKIP')
+noextract=("libghostty-vt-$pkgver-deps.tar.gz")
+options=(!strip staticlibs)
+
+prepare() {{
+  mkdir -p zigdeps
+  tar -xzf "libghostty-vt-$pkgver-deps.tar.gz" -C zigdeps
+}}
+
+build() {{
+  export PATH="$srcdir/zig-$CARCH-linux-0.17.1:$PATH"
+  export ZIG_GLOBAL_CACHE_DIR="$srcdir/zig-cache"
+  cd "libghostty-vt-$pkgver"
+  zig build --system "$srcdir/zigdeps" -Dcpu=baseline -Doptimize=ReleaseFast \\
+    --prefix "$srcdir/stage/usr" --prefix-lib-dir lib/dot-ghostty-vt --prefix-include-dir include/dot-ghostty-vt
+}}
+
+package() {{
+  # Names and paths of its own, so a distribution's libghostty-vt can be installed beside it.
+  install -Dm644 "$srcdir/stage/usr/lib/dot-ghostty-vt/libghostty-vt.a" -t "$pkgdir/usr/lib/dot-ghostty-vt/"
+  install -d "$pkgdir/usr/include/dot-ghostty-vt"
+  cp -a "$srcdir/stage/usr/include/dot-ghostty-vt/ghostty" "$pkgdir/usr/include/dot-ghostty-vt/"
+  install -d "$pkgdir/usr/lib/pkgconfig"
+  sed -e 's|@LIBDIR@|/usr/lib/dot-ghostty-vt|' -e 's|@INCLUDEDIR@|/usr/include/dot-ghostty-vt|' \\
+      -e "s|@VERSION@|$pkgver|" "$srcdir/dot-ghostty-vt.pc.in" > "$pkgdir/usr/lib/pkgconfig/dot-ghostty-vt.pc"
+  install -Dm644 "libghostty-vt-$pkgver/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
+}}
+'''
+        extra_files['dot-ghostty-vt.pc.in'] = open('files/dot-ghostty-vt.pc.in').read()
+    elif kind == 'cargo':
+        s = common(name, d) + VCS_SRC(repo) + PKGVER(repo, '1.0')
+        s += f'''
+prepare() {{
+  cd {repo}
+  # The project's cargo config points at Debian's packaged crates; use crates.io.
+  rm -rf .cargo
+  cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
+}}
+
+build() {{
+  cd {repo}
+  cargo build --release
+}}
+
+package() {{
+  # The compositor only trusts the server at this path.
+  install -Dm755 {repo}/target/release/dot-computer-use "$pkgdir/usr/bin/dot-computer-use"
+{LICENSE_INSTALL(repo)}}}
+'''
+    else:
+        s = common(name, d) + VCS_SRC(repo) + PKGVER(repo, '1.0') + cmake_build(repo, d['flags'])
+    # install scripts, sysusers, tmpfiles
+    if d.get('sysusers'):
+        extra_files[f'{name}.sysusers'] = 'u dot-greeter - "Dot login screen" /var/lib/dot-greeter\n'
+        s = s.replace("source=(", f"source=({name}.sysusers {name}.tmpfiles ", 1).replace("sha256sums=('SKIP')", "sha256sums=('SKIP' 'SKIP' 'SKIP')", 1)
+        extra_files[f'{name}.tmpfiles'] = 'd /var/lib/dot-dm 0755 root root -\n'
+        s = s.replace('package() {', f'package() {{\n  install -Dm644 "$srcdir/{name}.sysusers" "$pkgdir/usr/lib/sysusers.d/{name}.conf"\n  install -Dm644 "$srcdir/{name}.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/{name}.conf"', 1)
+        s = s.replace('install=dm.install', '')
+        s += ''
+    if d.get('tmpfiles') == 'dot-core':
+        extra_files['dot-core.tmpfiles'] = ('d /Applications 2775 root wheel -\n'
+                                            'a+ /Applications - - - - g:wheel:rwx,d:g:wheel:rwx\n'
+                                            'd /Volumes 1777 root root -\n')
+        s = s.replace("source=(", "source=(dot-core.tmpfiles ", 1).replace("sha256sums=('SKIP')", "sha256sums=('SKIP' 'SKIP')", 1)
+        s = s.replace('package() {', 'package() {\n  install -Dm644 "$srcdir/dot-core.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/dot-core.conf"', 1)
+    with open(os.path.join(out, 'PKGBUILD'), 'w') as f: f.write(s)
+    for fn, text in extra_files.items():
+        with open(os.path.join(out, fn), 'w') as f: f.write(text)
+
+for n, d in P.items(): gen(n, d)
+
+# build order: depth first over depends and makedepends that are Dot packages
+order = []
+def visit(n, seen=()):
+    if n in order or n not in P: return
+    for x in P[n]['depends'] + P[n]['make']: visit(x)
+    order.append(n)
+for n in P: visit(n)
+open('build-order', 'w').write('# Packages in the order they can be built (dependencies first).\n' + '\n'.join(order) + '\n')
+print(len(P), 'packages; order:', ' '.join(order))

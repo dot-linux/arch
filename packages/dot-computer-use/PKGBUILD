@@ -1,0 +1,35 @@
+# Maintainer: Dot contributors
+pkgname=dot-computer-use
+pkgver=1.0
+pkgrel=1
+pkgdesc='Lets MCP agents see and drive the Dot desktop through the compositor'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/dot-computer-use'
+license=('BSD-3-Clause')
+depends=('dot-compositor')
+makedepends=('cargo' 'git')
+source=("git+https://github.com/dot-linux/dot-computer-use.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd dot-computer-use
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd dot-computer-use
+  # The project's cargo config points at Debian's packaged crates; use crates.io.
+  rm -rf .cargo
+  cargo fetch --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd dot-computer-use
+  cargo build --release
+}
+
+package() {
+  # The compositor only trusts the server at this path.
+  install -Dm755 dot-computer-use/target/release/dot-computer-use "$pkgdir/usr/bin/dot-computer-use"
+  install -Dm644 dot-computer-use/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

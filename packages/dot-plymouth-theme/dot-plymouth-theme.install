@@ -1,0 +1,7 @@
+post_install() {
+  # Make the Dot splash the default unless the administrator chose another.
+  if ! grep -q '^Theme=' /etc/plymouth/plymouthd.conf 2>/dev/null; then
+    plymouth-set-default-theme dot-logo 2>/dev/null || true
+  fi
+  echo "==> Add the plymouth hook to HOOKS in /etc/mkinitcpio.conf and rebuild the initramfs to see the splash."
+}

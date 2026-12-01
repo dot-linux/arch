@@ -1,0 +1,57 @@
+name: Build
+
+# Manual only: the full build takes hours of runner time.
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: Packages to build, space separated; empty builds all of build-order
+        type: string
+        default: ''
+      keep_going:
+        description: Go on with the next package after a failure
+        type: boolean
+        default: false
+      publish:
+        description: Publish the packages as the nightly release (a pacman repository)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+
+      - name: Build in an Arch container
+        env:
+          PACKAGES: ${{ inputs.packages }}
+          KEEP_GOING: ${{ inputs.keep_going && '1' || '0' }}
+        run: |
+          docker run --rm -e KEEP_GOING -v "$PWD:/work" -w /work archlinux:latest \
+            bash -c "./build.sh --setup $PACKAGES"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: packages
+          path: out/
+          if-no-files-found: ignore
+
+      - name: Publish the nightly release
+        if: ${{ inputs.publish && success() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --prerelease \
+            --title "Nightly packages" --notes "Arch packages built by the Build workflow; a pacman repository named dot."
+          gh release upload nightly out/*.pkg.tar.zst out/dot.db out/dot.files --clobber

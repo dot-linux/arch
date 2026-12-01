@@ -1,0 +1,45 @@
+# Maintainer: Dot contributors
+pkgname=dot-ghostty-vt
+pkgver=1.0.1
+pkgrel=1
+pkgdesc='libghostty-vt as a static library for building dot-terminal'
+arch=(x86_64 aarch64)
+url='https://github.com/ghostty-org/ghostty'
+license=('MIT')
+makedepends=()
+source_x86_64=("zig-x86_64-linux-0.17.1.tar.xz::https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz")
+source_aarch64=("zig-aarch64-linux-0.17.1.tar.xz::https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz")
+sha256sums_x86_64=('3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a')
+sha256sums_aarch64=('a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795')
+source=("libghostty-vt-$pkgver.tar.gz::https://release.files.ghostty.org/libghostty-vt/$pkgver/libghostty-vt-$pkgver.tar.gz"
+        "libghostty-vt-$pkgver-deps.tar.gz::https://release.files.ghostty.org/libghostty-vt/$pkgver/libghostty-vt-$pkgver-deps.tar.gz"
+        dot-ghostty-vt.pc.in)
+sha256sums=('333dfce97641ef9b536bb9e08907ad86abaaada50e8f7417b70d9284adef37aa'
+            '91a4e10960a52bf5bf4b15aa2a2cddaff8a89d6cd903d3055bda4fd17de3356d'
+            'SKIP')
+noextract=("libghostty-vt-$pkgver-deps.tar.gz")
+options=(!strip staticlibs)
+
+prepare() {
+  mkdir -p zigdeps
+  tar -xzf "libghostty-vt-$pkgver-deps.tar.gz" -C zigdeps
+}
+
+build() {
+  export PATH="$srcdir/zig-$CARCH-linux-0.17.1:$PATH"
+  export ZIG_GLOBAL_CACHE_DIR="$srcdir/zig-cache"
+  cd "libghostty-vt-$pkgver"
+  zig build --system "$srcdir/zigdeps" -Dcpu=baseline -Doptimize=ReleaseFast \
+    --prefix "$srcdir/stage/usr" --prefix-lib-dir lib/dot-ghostty-vt --prefix-include-dir include/dot-ghostty-vt
+}
+
+package() {
+  # Names and paths of its own, so a distribution's libghostty-vt can be installed beside it.
+  install -Dm644 "$srcdir/stage/usr/lib/dot-ghostty-vt/libghostty-vt.a" -t "$pkgdir/usr/lib/dot-ghostty-vt/"
+  install -d "$pkgdir/usr/include/dot-ghostty-vt"
+  cp -a "$srcdir/stage/usr/include/dot-ghostty-vt/ghostty" "$pkgdir/usr/include/dot-ghostty-vt/"
+  install -d "$pkgdir/usr/lib/pkgconfig"
+  sed -e 's|@LIBDIR@|/usr/lib/dot-ghostty-vt|' -e 's|@INCLUDEDIR@|/usr/include/dot-ghostty-vt|' \
+      -e "s|@VERSION@|$pkgver|" "$srcdir/dot-ghostty-vt.pc.in" > "$pkgdir/usr/lib/pkgconfig/dot-ghostty-vt.pc"
+  install -Dm644 "libghostty-vt-$pkgver/LICENSE" -t "$pkgdir/usr/share/licenses/$pkgname/" 2>/dev/null || true
+}

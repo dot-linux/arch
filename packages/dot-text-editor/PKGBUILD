@@ -1,0 +1,28 @@
+# Maintainer: Dot contributors
+pkgname=dot-text-editor
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot text editor'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/text-editor'
+license=('BSD-3-Clause')
+depends=('dot-toolkit' 'icu' 'pcre2')
+makedepends=('cmake' 'pkgconf' 'git')
+source=("git+https://github.com/dot-linux/text-editor.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd text-editor
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S text-editor -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 text-editor/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

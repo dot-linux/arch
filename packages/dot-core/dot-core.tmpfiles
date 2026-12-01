@@ -1,0 +1,3 @@
+d /Applications 2775 root wheel -
+a+ /Applications - - - - g:wheel:rwx,d:g:wheel:rwx
+d /Volumes 1777 root root -

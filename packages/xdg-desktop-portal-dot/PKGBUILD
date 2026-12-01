@@ -1,0 +1,29 @@
+# Maintainer: Dot contributors
+pkgname=xdg-desktop-portal-dot
+pkgver=1.0
+pkgrel=1
+pkgdesc='xdg-desktop-portal backend for Dot'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/xdg-desktop-portal-dot'
+license=('BSD-3-Clause')
+depends=('xdg-desktop-portal' 'dot-toolkit' 'wayland' 'libdrm' 'mesa' 'pipewire' 'systemd-libs')
+makedepends=('cmake' 'pkgconf' 'wayland-protocols' 'git')
+optdepends=('dot-compositor: the screen to share')
+source=("git+https://github.com/dot-linux/xdg-desktop-portal-dot.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd xdg-desktop-portal-dot
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S xdg-desktop-portal-dot -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 xdg-desktop-portal-dot/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

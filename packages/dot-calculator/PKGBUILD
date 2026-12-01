@@ -1,0 +1,28 @@
+# Maintainer: Dot contributors
+pkgname=dot-calculator
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot calculator'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/calculator'
+license=('BSD-3-Clause')
+depends=('dot-toolkit')
+makedepends=('cmake' 'git')
+source=("git+https://github.com/dot-linux/calculator.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd calculator
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S calculator -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 calculator/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

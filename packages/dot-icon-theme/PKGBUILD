@@ -1,0 +1,28 @@
+# Maintainer: Dot contributors
+pkgname=dot-icon-theme
+pkgver=1.0
+pkgrel=1
+pkgdesc='The Dot icon theme'
+arch=(any)
+url='https://github.com/dot-linux/icons'
+license=('GPL-3.0-only')
+makedepends=('cmake' 'gtk-update-icon-cache' 'git')
+install=dot-icon-theme.install
+source=("git+https://github.com/dot-linux/icons.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd icons
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S icons -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib 
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 icons/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

@@ -1,0 +1,28 @@
+# Maintainer: Dot contributors
+pkgname=dot-preview
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot image and PDF viewer'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/preview'
+license=('BSD-3-Clause')
+depends=('dot-toolkit' 'dot-framework' 'libpng')
+makedepends=('cmake' 'gettext' 'pkgconf' 'git')
+source=("git+https://github.com/dot-linux/preview.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd preview
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cmake -S preview -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 preview/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}

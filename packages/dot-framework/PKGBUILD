@@ -1,0 +1,33 @@
+# Maintainer: Dot contributors
+pkgname=dot-framework
+pkgver=1.0
+pkgrel=1
+pkgdesc='Dot system clients and services libraries (audio, network, Bluetooth, power, PDF)'
+arch=(x86_64 aarch64)
+url='https://github.com/dot-linux/dot-framework'
+license=('BSD-3-Clause')
+depends=('dot-toolkit' 'abseil-cpp' 'fontconfig' 'freetype2' 'harfbuzz' 'highway' 'icu' 'libjpeg-turbo' 'lcms2' 'openjpeg2' 'libpng' 'systemd-libs' 'pipewire' 'zlib' 'bluez' 'gnome-keyring' 'networkmanager' 'pipewire-pulse' 'upower' 'wireplumber')
+makedepends=('cmake' 'pkgconf' 'git' 'python' 'clang' 'ninja')
+source=("git+https://github.com/dot-linux/dot-framework.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd dot-framework
+  printf '1.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd dot-framework
+  scripts/fetch-pdfium.sh
+}
+
+build() {
+  cmake -S dot-framework -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_LIBEXECDIR=lib -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 dot-framework/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname/"
+}
