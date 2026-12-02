@@ -13,9 +13,43 @@ release) and about 8 GB of free space in `/var/tmp`.
 What is in it: `base`, `linux`, `linux-firmware`, what `dot-install` needs
 (`arch-install-scripts`, `btrfs-progs`, `grub`, ...) and the desktop
 (`dot-desktop`, `dot-install`, `dot-update`). BIOS (syslinux) and UEFI (GRUB)
-boot. NetworkManager is enabled. **Not done yet:** the graphical session does not
-start by itself (no autologin, `dot-dm` is not enabled), and the graphical
-installer (`dot-installer`) does not drive `dot-install` yet.
+boot. NetworkManager is enabled.
+
+## The live session
+
+`dot-dm` is enabled and logs the user `dot` in by itself once per boot
+(`airootfs/etc/dot-dm.conf`, `[Autologin]`); the login screen comes back if the
+session ends. `dot` has no password and may use `sudo` without one; `root` has an
+empty password, which is how a serial console is used in tests. Nothing listens on
+the network (no sshd). It is a live system: everything is gone at the next restart.
+The accounts are made at boot by `systemd-sysusers` (`airootfs/etc/sysusers.d/`).
+
+**Not done yet:** the graphical installer (`dot-installer`) does not drive
+`dot-install` yet, so there is no "Install Dot" on the live desktop.
+
+## Testing
+
+```
+tools/test-iso.py out/iso/dot-*.iso --mode kernel   # serial console, asks the system
+tools/test-iso.py out/iso/dot-*.iso --mode bios     # syslinux, screen only
+tools/test-iso.py out/iso/dot-*.iso --mode uefi     # GRUB (needs OVMF), screen only
+```
+
+Run on a machine with QEMU and KVM. Results on the test VM (2026-12-02, ISO of
+1135 MiB):
+
+| Mode | What passed |
+|---|---|
+| kernel | login prompt on the serial console; the user `dot` is logged in with a **wayland** session and `dot-compositor` runs; no failed unit; the screen has a picture (1280x800, 9498 colours) |
+| bios | the screen has a picture (1280x800, 10659 colours) |
+| uefi | the screen has a picture (1280x800, 10660 colours) |
+
+"A picture" means many colours, not a black or single-colour screen. **Nobody has
+looked at the screen yet**, so that it shows the Dot desktop (and not an error
+page) is an inference from the kernel mode, which asked the system. BIOS and UEFI
+do not have a serial console in the test, so the session in them is not asked.
+One warning is logged: `gkr-pam: couldn't unlock the login keyring`, expected
+with an automatic login (there is no password to unlock it).
 
 ## Keeping it small
 

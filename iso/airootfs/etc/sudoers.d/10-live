@@ -1,0 +1,2 @@
+# The live session may do anything; it is gone with the next restart.
+dot ALL=(ALL:ALL) NOPASSWD: ALL

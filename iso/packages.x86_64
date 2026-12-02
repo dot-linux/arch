@@ -20,7 +20,8 @@ linux-firmware-whence
 mkinitcpio
 mkinitcpio-archiso
 syslinux
-# what dot-install needs on the live system
+# what the live session and dot-install need
+sudo
 arch-install-scripts
 btrfs-progs
 dosfstools

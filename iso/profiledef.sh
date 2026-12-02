@@ -14,4 +14,7 @@ bootmodes=('bios.syslinux'
 pacman_conf="pacman.conf"
 airootfs_image_type="erofs"
 airootfs_image_tool_options=('-zlzma,109' -C 131072 -E 'ztailpacking')
-file_permissions=()
+file_permissions=(
+  ["/etc/shadow"]="0:0:400"
+  ["/etc/sudoers.d/10-live"]="0:0:440"
+)
