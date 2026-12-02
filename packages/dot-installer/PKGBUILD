@@ -6,7 +6,7 @@ pkgdesc='Dot installer'
 arch=(x86_64 aarch64)
 url='https://github.com/dot-linux/dot-installer'
 license=('BSD-3-Clause')
-depends=('dot-toolkit' 'dosfstools' 'e2fsprogs' 'util-linux' 'squashfs-tools')
+depends=('dot-toolkit' 'dot-install' 'polkit' 'util-linux')
 makedepends=('cmake' 'pkgconf' 'git' 'ninja')
 options=('!debug')
 source=("git+https://github.com/dot-linux/dot-installer.git#branch=main")

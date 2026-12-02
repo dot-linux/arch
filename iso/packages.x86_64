@@ -31,4 +31,5 @@ efibootmgr
 # the desktop, from the [dot] repository
 dot-desktop
 dot-install
+dot-installer
 dot-update

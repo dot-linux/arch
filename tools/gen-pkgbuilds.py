@@ -86,7 +86,7 @@ pkg('dot-compositor', 'dot-compositor', 'Dot Wayland compositor and desktop shel
 pkg('dot-computer-use', 'dot-computer-use', 'Lets MCP agents see and drive the Dot desktop through the compositor', BSD,
     ['dot-compositor'], ['cargo', 'git'], kind='cargo')
 pkg('dot-installer', 'dot-installer', 'Dot installer', BSD,
-    ['dot-toolkit', 'dosfstools', 'e2fsprogs', 'util-linux', 'squashfs-tools'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
+    ['dot-toolkit', 'dot-install', 'polkit', 'util-linux'], ['cmake', 'pkgconf', 'git'], '-DBUILD_TESTING=OFF')
 
 pkg('dot-immutable', None, 'Read-only system for Dot: dot-lock, dot-unlock, snapshots and a pacman wrapper that opens and closes it', BSD,
     ['btrfs-progs', 'util-linux', 'pacman', 'polkit'], [], kind='immutable')
