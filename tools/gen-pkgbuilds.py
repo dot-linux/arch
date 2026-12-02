@@ -104,6 +104,8 @@ DESKTOP = ['dot-calculator', 'dot-calendar', 'dot-clock', 'dot-compositor', 'dot
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
            'dot-wallpapers', 'dot-update', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
+           # Applications come from Flathub (ADR 0009); they live in /var/lib/flatpak.
+           'flatpak',
            # Debian recommends these; the design font is Inter (56-dot-sans.conf), with Noto for the rest.
            'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji', 'dot-branding', 'dot-fastfetch']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',

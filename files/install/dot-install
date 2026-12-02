@@ -252,6 +252,12 @@ if [[ -d $avatars ]]; then
 fi
 arch-chroot "$root" passwd -l root >/dev/null
 arch-chroot "$root" systemctl enable NetworkManager dot-dm dot-readonly systemd-timesyncd >&2
+# Applications come from Flathub (ADR 0009), for the whole system; they live in
+# /var/lib/flatpak, outside the locked system.
+if [[ -x $root/usr/bin/flatpak ]]; then
+  arch-chroot "$root" flatpak remote-add --system --if-not-exists flathub \
+    https://dl.flathub.org/repo/flathub.flatpakrepo >&2 || log "adding Flathub failed; add it later from the store"
+fi
 # Nothing before the login screen waits for the network or for the clock to be set.
 arch-chroot "$root" systemctl disable NetworkManager-wait-online.service systemd-time-wait-sync.service >&2 2>/dev/null || true
 arch-chroot "$root" systemctl set-default graphical.target >&2
