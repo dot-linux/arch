@@ -1,0 +1,18 @@
+# The live system: the kernel and what the installer needs, then the desktop.
+base
+linux
+linux-firmware
+mkinitcpio
+mkinitcpio-archiso
+syslinux
+# what dot-install needs on the live system
+arch-install-scripts
+btrfs-progs
+dosfstools
+gptfdisk
+grub
+efibootmgr
+# the desktop, from the [dot] repository
+dot-desktop
+dot-install
+dot-update
