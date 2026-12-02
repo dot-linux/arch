@@ -225,7 +225,11 @@ def main():
                 extra += ["-drive", f"if=pflash,format=raw,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,file={vars_}"]
             boot = Machine(tmp, mode, extra, serial=False)
             try:
-                time.sleep(args.wait)
+                time.sleep(15)
+                colours, top, size = boot.screen()
+                check(f"the installed system shows the boot splash ({mode.upper()}, 15 s)", top >= 0.85 and colours >= 12,
+                      f"{colours} colours, commonest {top:.0%}")
+                time.sleep(max(0, args.wait - 16))
                 colours, top, size = boot.screen()
                 check(f"the installed disk boots by itself ({mode.upper()}) and shows a picture",
                       colours > 200 and top < 0.9, f"{size[0]}x{size[1]}, {colours} colours, commonest {top:.0%}")

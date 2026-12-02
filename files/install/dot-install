@@ -258,9 +258,16 @@ arch-chroot "$root" systemctl set-default graphical.target >&2
 step "installing the boot loader" 85
 grub_default=$root/etc/default/grub
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Dot"/' "$grub_default"
-if ((serial)); then
-  sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="console=tty0 console=ttyS0,115200"/' "$grub_default"
+# The boot splash of dot-plymouth-theme: the plymouth hook in the initramfs and "splash"
+# on the kernel line, without the kernel's and systemd's messages over it.
+mkconf=$root/etc/mkinitcpio.conf
+if [[ -d $root/usr/share/plymouth/themes/dot-logo ]] && ! grep -q '^HOOKS=.*plymouth' "$mkconf"; then
+  sed -i -E '/^HOOKS=/s/\<(systemd|udev)\>/\1 plymouth/' "$mkconf"
+  arch-chroot "$root" mkinitcpio -P >&2 || die "rebuilding the initramfs failed"
 fi
+cmdline="loglevel=3 quiet splash vt.global_cursor_default=0"
+((serial)) && cmdline+=" console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles"
+sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=\"$cmdline\"/" "$grub_default"
 arch-chroot "$root" grub-install --target=i386-pc "$dev" >&2 || die "installing GRUB for BIOS failed"
 arch-chroot "$root" grub-install --target=x86_64-efi --efi-directory=/efi --removable --no-nvram >&2 \
   || die "installing GRUB for UEFI failed"

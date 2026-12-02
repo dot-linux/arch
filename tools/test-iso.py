@@ -92,6 +92,7 @@ def main():
     ap.add_argument("--mode", choices=["kernel", "bios", "uefi"], default="kernel")
     ap.add_argument("--wait", type=int, default=120, help="seconds to wait for the session")
     ap.add_argument("--keep", help="copy the screendump to this path")
+    ap.add_argument("--splash-at", type=int, default=15, help="seconds after start to look for the splash (bios, uefi)")
     args = ap.parse_args()
 
     tmp = tempfile.mkdtemp(prefix="dot-iso-test.")
@@ -164,7 +165,17 @@ def main():
             print("---- dot-dm warnings and errors:\n" + "\n".join(
                 l for l in log.splitlines() if "END" not in l and "__DONE__" not in l).strip())
         else:
-            time.sleep(args.wait)
+            # The splash: mostly black with the anti-aliased logo (a text console or a boot
+            # menu has only a few colours). A guess from colours, like the screen check below.
+            time.sleep(args.splash_at)
+            early = f"{tmp}/early.ppm"
+            monitor(m, f"screendump {early}")
+            time.sleep(1)
+            if os.path.exists(early):
+                colours, top, size = screen_stats(early)
+                check(f"the boot splash shows at {args.splash_at} s", top >= 0.85 and colours >= 12,
+                      f"{colours} colours, commonest {top:.0%}")
+            time.sleep(max(0, args.wait - args.splash_at - 1))
 
         shot = f"{tmp}/screen.ppm"
         monitor(m, f"screendump {shot}")
