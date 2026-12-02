@@ -206,6 +206,10 @@ def main():
             failed = inst.run("systemctl --failed --no-legend --plain | grep -v '^$'; echo END")
             names = [l for l in failed.splitlines() if re.match(r"^\S+\.(service|socket|mount|target|timer)", l)]
             check("no failed unit", not names, ", ".join(l.split()[0] for l in names))
+            timing = inst.run("systemd-analyze; systemd-analyze critical-chain dot-dm.service | sed -n '3,9p'; "
+                              "systemctl is-enabled NetworkManager-wait-online.service systemd-time-wait-sync.service", 30)
+            print("---- boot time (kernel, initramfs and system up to the login screen):\n" + "\n".join(
+                l for l in timing.splitlines() if l.strip() and "__DONE__" not in l and "systemd-analyze;" not in l))
             facts = inst.run("hostname; id -un; getent passwd tester | cut -d: -f5; findmnt -no FSTYPE,OPTIONS /usr | cut -c1-30; "
                              "ls /usr/lib/modules | head -1; btrfs subvolume list / 2>/dev/null | wc -l")
             print("---- installed system:\n" + "\n".join(l for l in facts.splitlines() if l.strip() and "__DONE__" not in l and "printf" not in l))

@@ -252,6 +252,8 @@ if [[ -d $avatars ]]; then
 fi
 arch-chroot "$root" passwd -l root >/dev/null
 arch-chroot "$root" systemctl enable NetworkManager dot-dm dot-readonly systemd-timesyncd >&2
+# Nothing before the login screen waits for the network or for the clock to be set.
+arch-chroot "$root" systemctl disable NetworkManager-wait-online.service systemd-time-wait-sync.service >&2 2>/dev/null || true
 arch-chroot "$root" systemctl set-default graphical.target >&2
 
 # --- the boot loader
@@ -268,6 +270,10 @@ fi
 cmdline="loglevel=3 quiet splash vt.global_cursor_default=0"
 ((serial)) && cmdline+=" console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles"
 sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=\"$cmdline\"/" "$grub_default"
+# Start at once: the menu stays hidden for a second; Esc (or Shift) while the machine starts
+# shows it, with the snapshots of dot-immutable to roll back to.
+sed -i -E 's/^#?GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/; s/^#?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/' "$grub_default"
+grep -q '^GRUB_TIMEOUT_STYLE=' "$grub_default" || echo 'GRUB_TIMEOUT_STYLE=hidden' >> "$grub_default"
 arch-chroot "$root" grub-install --target=i386-pc "$dev" >&2 || die "installing GRUB for BIOS failed"
 arch-chroot "$root" grub-install --target=x86_64-efi --efi-directory=/efi --removable --no-nvram >&2 \
   || die "installing GRUB for UEFI failed"
