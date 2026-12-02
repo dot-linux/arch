@@ -26,28 +26,36 @@ reads is left out:
 |---|---|---|
 | `usr/share/doc`, `man`, `info`, `gtk-doc` | `NoExtract` in `pacman.conf` | man pages are not on the live system (`--help` is) |
 | `usr/share/locale` | `NoExtract`, except `en*`, `id*` and every `dot-*.mo` | Dot keeps all of its own translations; other packages only English and Indonesian |
+| fonts | `NoExtract` of the CJK Serif, the four lightest CJK Sans weights (Black, DemiLight, Light, Thin) and the 102 historical or rare Noto script families | 178 MiB smaller image; Latin, every living script, the Mono, Math and Symbols fonts and the emoji stay |
 | initramfs | one image, `zstd -19`, the hooks `base udev modconf archiso block filesystems` | no fallback copy |
 | root image | EROFS, LZMA level 109, 128 KiB clusters (`-zlzma,109 -C 131072`) | 125 MiB smaller than the same image with default clusters (see the measurements) |
 
 Licences (`usr/share/licenses`) stay in. The policy is for the **live system**.
 If the installed system is later a copy of this image (ADR 0003), it would have
-no man pages and only these locales, so that has to be decided for the
+no man pages, only these locales and the trimmed fonts, so that has to be decided for the
 installed system on its own.
 
 ### Measured (2026-12-02, `archiso` 92, same package set, built on the test VM)
 
-| | Baseline (archiso defaults) | After the cheap steps | + 128 KiB clusters (this profile) |
-|---|---|---|---|
-| ISO | 1654 MiB | 1542 MiB | **1417 MiB** (-14%) |
-| root image (`airootfs.erofs`) | 1558 MiB | 1449 MiB | 1324 MiB |
-| initramfs | 39.1 MiB | 36.7 MiB | 36.7 MiB |
-| build time of the ISO | ~4 min | ~4 min | ~5 min |
+| | Baseline (archiso defaults) | Cheap steps | + 128 KiB clusters | + fonts (this profile) |
+|---|---|---|---|---|
+| ISO | 1654 MiB | 1542 MiB | 1417 MiB | **1239 MiB** (-25%) |
+| root image (`airootfs.erofs`) | 1558 MiB | 1449 MiB | 1324 MiB | 1146 MiB |
+| fonts in the image | 308 MiB | 308 MiB | 308 MiB | 85 MiB |
+| build time of the ISO | ~4 min | ~4 min | ~5 min | ~5.5 min |
 
 Where the saving came from: leaving out `doc`, `man`, `info` and most locales about
-108 MiB; the initramfs 2.4 MiB (the baseline profile already has one image and few
-hooks, so the preset changed little); smaller EROFS clusters another 125 MiB. This
-is far less than the "400 MB" estimate, which was for the installed size before
-compression (`doc`, `man` and `locale` compress well).
+108 MiB; smaller EROFS clusters 125 MiB; the fonts 178 MiB (almost all of it the CJK
+Serif and the light CJK Sans weights; the rare Noto scripts together are small, about
+28 MiB before compression); the initramfs 2.4 MiB (the baseline profile already has
+one image and few hooks). This is far less than the "400 MB" estimate of the cheap
+steps, which was for the installed size before compression.
+
+What the font rules cost, honestly: text that asks for a CJK serif face falls back
+to the CJK Sans; the light CJK weights fall back to the nearest of Regular, Medium
+and Bold; text in a historical script (cuneiform, hieroglyphs, runes, ...) shows
+empty boxes in the live session. The installed system is made from the full Arch
+font packages and has all of them.
 
 Compression variants tried on the same tree (EROFS, `mkfs.erofs` 1.9.4):
 
@@ -61,15 +69,18 @@ Compression variants tried on the same tree (EROFS, `mkfs.erofs` 1.9.4):
 The 1 MiB clusters with fragment deduplication were far too slow to be useful in CI,
 so they were not measured to the end.
 
-What is left is mostly data that does not compress further:
+What is left (first build, before the font rules), data that does not compress further:
 
-| Part of the root image (first build) | Size in the image (share of that ISO) |
+| Part of the root image | Size in the image |
 |---|---|
-| `linux-firmware` (`usr/lib/firmware`, already zstd-compressed files) | ~453 MiB (29%) |
-| fonts (Noto CJK is most of it) | ~308 MiB (20%) |
-| kernel modules | ~170 MiB (11%) |
+| `linux-firmware` (`usr/lib/firmware`, already zstd-compressed files) | ~453 MiB |
+| kernel modules | ~170 MiB |
+| fonts (after the rules: 85 MiB) | ~308 MiB |
 
-The boot test, on both the first and the final build: the kernel and initramfs of
+Firmware is now more than a third of the ISO, so splitting it (a driver-pack
+decision, ADR 0003) is the next large step.
+
+The boot test, on the first and on every later build: the kernel and initramfs of
 the ISO, started with QEMU and KVM and the ISO as the CD drive, reach `dot login:`
 with no failed unit (serial console).
 The BIOS (syslinux) and UEFI (GRUB) boot menus themselves were not booted.
