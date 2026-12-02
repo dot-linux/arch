@@ -267,7 +267,9 @@ if [[ -d $root/usr/share/plymouth/themes/dot-logo ]] && ! grep -q '^HOOKS=.*plym
   sed -i -E '/^HOOKS=/s/\<(systemd|udev)\>/\1 plymouth/' "$mkconf"
   arch-chroot "$root" mkinitcpio -P >&2 || die "rebuilding the initramfs failed"
 fi
-cmdline="loglevel=3 quiet splash vt.global_cursor_default=0"
+# plymouth.use-simpledrm: the splash draws on the firmware's framebuffer from the first
+# second, instead of waiting for the graphics driver to load from the root file system.
+cmdline="loglevel=3 quiet splash plymouth.use-simpledrm vt.global_cursor_default=0"
 ((serial)) && cmdline+=" console=tty0 console=ttyS0,115200 plymouth.ignore-serial-consoles"
 sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT=\"$cmdline\"/" "$grub_default"
 # Start at once: the menu stays hidden for a second; Esc (or Shift) while the machine starts
