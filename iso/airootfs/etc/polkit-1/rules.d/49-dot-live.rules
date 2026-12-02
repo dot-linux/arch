@@ -1,0 +1,7 @@
+// The live session: its user has no password, so nothing it asks for can be
+// authorized by one. Everything it does is gone at the next restart.
+// (Disk Utility formatting a disk, the installer, mounting.)
+polkit.addRule(function(action, subject) {
+    if (subject.isInGroup("wheel") && subject.local && subject.active)
+        return polkit.Result.YES;
+});
