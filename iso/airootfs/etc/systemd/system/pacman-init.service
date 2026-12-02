@@ -1,0 +1,14 @@
+# The live system has no pacman keyring of its own: make one at boot, so pacman and
+# dot-install can check the signatures of Arch's packages.
+[Unit]
+Description=Initialize the pacman keyring
+Before=dot-installer.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/pacman-key --init
+ExecStart=/usr/bin/pacman-key --populate
+
+[Install]
+WantedBy=multi-user.target

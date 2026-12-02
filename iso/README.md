@@ -24,8 +24,11 @@ empty password, which is how a serial console is used in tests. Nothing listens 
 the network (no sshd). It is a live system: everything is gone at the next restart.
 The accounts are made at boot by `systemd-sysusers` (`airootfs/etc/sysusers.d/`).
 
-**Not done yet:** the graphical installer (`dot-installer`) does not drive
-`dot-install` yet, so there is no "Install Dot" on the live desktop.
+The installer: `dot-installer` opens at the start of the live session ("Install
+Dot" in the launcher brings it back); its service `dot-installer-service` runs
+`dot-install` as root and passes its progress to the window. It erases the whole
+disk; choosing partitions is hidden until `dot-install` can do it. The keyring that
+pacman checks Arch's packages with is made at boot (`pacman-init.service`).
 
 ## Testing
 
@@ -33,6 +36,7 @@ The accounts are made at boot by `systemd-sysusers` (`airootfs/etc/sysusers.d/`)
 tools/test-iso.py out/iso/dot-*.iso --mode kernel   # serial console, asks the system
 tools/test-iso.py out/iso/dot-*.iso --mode bios     # syslinux, screen only
 tools/test-iso.py out/iso/dot-*.iso --mode uefi     # GRUB (needs OVMF), screen only
+sudo tools/test-install-from-iso.py out/iso/dot-*.iso  # installs onto a virtual disk, boots it
 ```
 
 Run on a machine with QEMU and KVM. Results on the test VM (2026-12-02, ISO of
@@ -50,6 +54,22 @@ page) is an inference from the kernel mode, which asked the system. BIOS and UEF
 do not have a serial console in the test, so the session in them is not asked.
 One warning is logged: `gkr-pam: couldn't unlock the login keyring`, expected
 with an automatic login (there is no password to unlock it).
+
+`test-install-from-iso.py` (2026-12-02, ISO of 1136 MiB, `dot-installer` r24,
+`dot-install` r35): the live system lists the blank 20 GB virtual disk and not the
+live medium; `org.dot.Installer.Install` is accepted (through a polkit rule for the
+test, because a serial login is not an active local session); `dot-install` goes
+through every phase and the service logs `Installed.`; 1032 Progress signals and
+Finished reach the bus. The installed disk then boots: with its own kernel and the
+serial console, the new user logs in, `dot-dm` runs the login screen with
+`dot-compositor`, no unit failed, `/usr` is read-only, the full name is the one
+given; through its own GRUB, **BIOS and UEFI** both reach a screen with a picture
+(about 10300 colours). One check failed: in the run with the serial console the
+screen had 4 colours (a text console), not yet explained; the BIOS and UEFI boots
+of the same disk show a picture. Nobody clicked through the installer's window or
+looked at a screen. The first run failed at the package step: the live system had
+no pacman keyring, fixed by `pacman-init.service` (and `dot-install` now makes one
+when the system it runs on has none, published with the next build).
 
 ## Keeping it small
 

@@ -169,6 +169,12 @@ Server = $repo
 CONF
 # pacman 7 downloads in a Landlock sandbox that some kernels and containers lack.
 grep -qw landlock /sys/kernel/security/lsm 2>/dev/null || sed -i '/^\[options\]/a DisableSandbox' "$conf"
+# pacman checks Arch's packages against the keyring of the system it runs on; a fresh
+# live system or container may not have one yet.
+if [[ ! -s /etc/pacman.d/gnupg/pubring.gpg ]]; then
+  log "initialising the pacman keyring of this system"
+  { pacman-key --init && pacman-key --populate; } >&2 || die "the pacman keyring cannot be set up"
+fi
 packages=(base linux btrfs-progs grub efibootmgr networkmanager sudo dot-desktop dot-immutable dot-update)
 ((firmware)) && packages+=(linux-firmware)
 packages+=("${extra[@]}")
