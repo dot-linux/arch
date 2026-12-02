@@ -37,18 +37,19 @@ installed system on its own.
 
 ### Measured (2026-12-02, `archiso` 92, same package set, built on the test VM)
 
-| | Baseline (archiso defaults) | Cheap steps | + 128 KiB clusters | + fonts (this profile) |
-|---|---|---|---|---|
-| ISO | 1654 MiB | 1542 MiB | 1417 MiB | **1239 MiB** (-25%) |
-| root image (`airootfs.erofs`) | 1558 MiB | 1449 MiB | 1324 MiB | 1146 MiB |
-| fonts in the image | 308 MiB | 308 MiB | 308 MiB | 85 MiB |
-| build time of the ISO | ~4 min | ~4 min | ~5 min | ~5.5 min |
+| | Baseline (archiso defaults) | Cheap steps | + 128 KiB clusters | + fonts | + no NVIDIA firmware (this profile) |
+|---|---|---|---|---|---|
+| ISO | 1654 MiB | 1542 MiB | 1417 MiB | 1239 MiB | **1135 MiB** (-31%) |
+| root image (`airootfs.erofs`) | 1558 MiB | 1449 MiB | 1324 MiB | 1146 MiB | 1042 MiB |
+| firmware in the image | 453 MiB | 453 MiB | 453 MiB | 453 MiB | 348 MiB |
+| fonts in the image | 308 MiB | 308 MiB | 308 MiB | 85 MiB | 85 MiB |
+| build time of the ISO | ~4 min | ~4 min | ~5 min | ~5.5 min | ~5.5 min |
 
 Where the saving came from: leaving out `doc`, `man`, `info` and most locales about
 108 MiB; smaller EROFS clusters 125 MiB; the fonts 178 MiB (almost all of it the CJK
 Serif and the light CJK Sans weights; the rare Noto scripts together are small, about
-28 MiB before compression); the initramfs 2.4 MiB (the baseline profile already has
-one image and few hooks). This is far less than the "400 MB" estimate of the cheap
+28 MiB before compression); the NVIDIA firmware (`linux-firmware-nvidia`) 104 MiB; the initramfs 2.4 MiB (the
+baseline profile already has one image and few hooks). This is far less than the "400 MB" estimate of the cheap
 steps, which was for the installed size before compression.
 
 What the font rules cost, honestly: text that asks for a CJK serif face falls back
@@ -69,16 +70,16 @@ Compression variants tried on the same tree (EROFS, `mkfs.erofs` 1.9.4):
 The 1 MiB clusters with fragment deduplication were far too slow to be useful in CI,
 so they were not measured to the end.
 
-What is left (first build, before the font rules), data that does not compress further:
+What is left, data that does not compress further: firmware 348 MiB (31% of the ISO),
+kernel modules ~170 MiB, fonts 85 MiB.
 
-| Part of the root image | Size in the image |
-|---|---|
-| `linux-firmware` (`usr/lib/firmware`, already zstd-compressed files) | ~453 MiB |
-| kernel modules | ~170 MiB |
-| fonts (after the rules: 85 MiB) | ~308 MiB |
-
-Firmware is now more than a third of the ISO, so splitting it (a driver-pack
-decision, ADR 0003) is the next large step.
+Firmware: `packages.x86_64` lists the vendor families that start a live session and
+get it online (`amd`, `amdgpu`, `atheros`, `broadcom`, `cirrus`, `intel`,
+`mediatek`, `other`, `radeon`, `realtek`, `ti`, `whence`), not the whole
+`linux-firmware`. Only `linux-firmware-nvidia` is left out: on an NVIDIA machine
+the live session runs without the accelerated driver (slower) until the firmware
+is installed. `dot-install` still installs the whole `linux-firmware` on the disk.
+The base list and the rest are decided in ADR 0006 (draft, in the docs).
 
 The boot test, on the first and on every later build: the kernel and initramfs of
 the ISO, started with QEMU and KVM and the ISO as the CD drive, reach `dot login:`

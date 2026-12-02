@@ -1,7 +1,22 @@
 # The live system: the kernel and what the installer needs, then the desktop.
 base
 linux
-linux-firmware
+# Firmware: the families that get a live session started and online (Wi-Fi,
+# Bluetooth, graphics). Left out on purpose: linux-firmware-nvidia (104 MiB), which
+# only the accelerated NVIDIA driver needs; the installed system gets the whole
+# linux-firmware, and the driver packs of ADR 0006 are meant to carry the rest.
+linux-firmware-amd
+linux-firmware-amdgpu
+linux-firmware-atheros
+linux-firmware-broadcom
+linux-firmware-cirrus
+linux-firmware-intel
+linux-firmware-mediatek
+linux-firmware-other
+linux-firmware-radeon
+linux-firmware-realtek
+linux-firmware-ti
+linux-firmware-whence
 mkinitcpio
 mkinitcpio-archiso
 syslinux
