@@ -100,10 +100,16 @@ pkg('dot-install', None, 'Installs Dot on a disk or into an image: GPT, btrfs su
 pkg('dot-branding', None, 'Makes the system call itself Dot: os-release and /etc/issue', BSD, ['filesystem'], [], kind='branding')
 pkg('dot-fastfetch', None, 'fastfetch with the Dot logo and a Dot configuration', BSD, ['fastfetch'], [], kind='fastfetch')
 
+# The Dot Store (ADR 0010): a system application, updated in Settings like the rest; its
+# code lives with the store in the dot-linux-apps organization.
+pkg('dot-store', 'store-app', 'Dot Store: applications chosen by Dot, installed and updated one at a time', BSD,
+    ['dot-toolkit', 'dot-framework', 'dot-update', 'curl'], ['cmake', 'git'], '-DBUILD_TESTING=OFF',
+    org='https://github.com/dot-linux-apps')
+
 DESKTOP = ['dot-calculator', 'dot-calendar', 'dot-clock', 'dot-compositor', 'dot-core', 'dot-disk-utility', 'dot-dm',
            'dot-filemanager', 'dot-framework', 'dot-icon-theme', 'dot-plymouth-theme', 'dot-preview', 'dot-qt-plugins',
            'dot-settings', 'dot-system-monitor', 'dot-terminal', 'dot-text-editor', 'dot-toolkit', 'dot-video-player',
-           'dot-wallpapers', 'dot-update', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
+           'dot-wallpapers', 'dot-update', 'dot-store', 'xdg-desktop-portal-dot', 'sound-theme-freedesktop',
            # Debian recommends these; the design font is Inter (56-dot-sans.conf), with Noto for the rest.
            'inter-font', 'noto-fonts', 'noto-fonts-cjk', 'noto-fonts-emoji', 'dot-branding', 'dot-fastfetch']
 pkg('dot-desktop', None, 'The Dot desktop: installs every Dot component', BSD, DESKTOP, [], kind='meta',
@@ -123,14 +129,14 @@ def common(name, d, arch='(x86_64 aarch64)'):
     repo = d['repo']; lic = d['lic'] if isinstance(d['lic'], list) else [d['lic']]
     s = HEAD
     s += f"pkgname={name}\npkgver={ver(repo)}\npkgrel=1\npkgdesc='{d['desc']}'\narch={arch}\n"
-    s += f"url='{ORG}/{repo}'\nlicense=({' '.join(chr(39)+l+chr(39) for l in lic)})\n"
+    s += f"url='{d.get('org', ORG)}/{repo}'\nlicense=({' '.join(chr(39)+l+chr(39) for l in lic)})\n"
     make = d['make'] + (['ninja'] if 'cmake' in d['make'] else [])
     s += arr('depends', d['depends']) + arr('makedepends', make)
     if d.get('opt'): s += arr('optdepends', d['opt'])
     s += "options=('!debug')\n"
     return s
 
-VCS_SRC = lambda repo: f"source=(\"git+{ORG}/{repo}.git#branch=main\")\nsha256sums=('SKIP')\n"
+VCS_SRC = lambda repo, org=ORG: f"source=(\"git+{org}/{repo}.git#branch=main\")\nsha256sums=('SKIP')\n"
 PKGVER = lambda repo, base: f'''
 pkgver() {{
   cd {repo}
@@ -371,7 +377,7 @@ package() {{
 {LICENSE_INSTALL(repo)}}}
 '''
     else:
-        s = common(name, d) + VCS_SRC(repo) + PKGVER(repo, '1.0') + cmake_build(repo, d['flags'])
+        s = common(name, d) + VCS_SRC(repo, d.get('org', ORG)) + PKGVER(repo, '1.0') + cmake_build(repo, d['flags'])
     # install scripts, sysusers, tmpfiles
     if d.get('sysusers'):
         extra_files[f'{name}.sysusers'] = 'u dot-greeter - "Dot login screen" /var/lib/dot-greeter\n'

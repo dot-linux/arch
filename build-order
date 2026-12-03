@@ -29,4 +29,5 @@ dot-installer
 dot-immutable
 dot-branding
 dot-fastfetch
+dot-store
 dot-desktop
