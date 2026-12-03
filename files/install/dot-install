@@ -196,6 +196,10 @@ package_progress() {
   return 0
 }
 pacstrap -K -C "$conf" "$root" "${packages[@]}" 2>&1 | package_progress || die "installing the packages failed"
+# What the installation put in explicitly is the system: the store never takes it over
+# as an application of its own, nor removes it (dot-update, ADR 0010).
+mkdir -p "$root/var/lib/dot"
+arch-chroot "$root" pacman -Qqe > "$root/var/lib/dot/system-packages"
 
 step "configuring" 75
 {

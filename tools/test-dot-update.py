@@ -144,6 +144,9 @@ class DotUpdate(unittest.TestCase):
         self.state = os.path.join(self.tmp, "state.json")
         self.log = os.path.join(self.tmp, "log")
         self.store = os.path.join(self.tmp, "store", "installed")
+        self.system = os.path.join(self.tmp, "system-packages")
+        with open(self.system, "w") as f:
+            f.write("sysx\nlibsys\n")
         self.pacman = os.path.join(self.tmp, "pacman")
         with open(self.pacman, "w") as f:
             f.write(FAKE_PACMAN)
@@ -167,6 +170,7 @@ class DotUpdate(unittest.TestCase):
 
     def run_cmd(self, *args, root=False):
         env = dict(os.environ, DOT_UPDATE_PACMAN=self.pacman, DOT_UPDATE_STORE_FILE=self.store,
+                   DOT_UPDATE_SYSTEM_FILE=self.system,
                    FAKE_STATE=self.state, FAKE_LOG=self.log, LC_ALL="C")
         cmd = (["unshare", "-r"] if root else []) + ["bash", DOT_UPDATE, *args]
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
@@ -281,6 +285,26 @@ class DotUpdate(unittest.TestCase):
         self.assertNotIn("app", local)
         self.assertIn("libB", local)     # sysx needs it
         self.assertIn("libA", local)     # app2 needs it
+
+    def test_installed_tells_where_each_package_comes_from(self):
+        rc, recs, err = self.run_cmd("installed", "app", "manual", "sysx", "libB", "missing")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(recs, [["installed", "app", "1", "store"], ["installed", "manual", "1", "user"],
+                                ["installed", "sysx", "1", "system"], ["installed", "libB", "1", "system"]])
+
+    def test_store_install_adopts_what_the_user_installed(self):
+        rc, recs, err = self.run_cmd("store-install", "manual", root=True)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(recs, [["status", "installed"]])
+        self.assertEqual(self.logged("-S"), [])
+        with open(self.store) as f:
+            self.assertIn("manual", f.read().split())
+        rc, recs, _ = self.run_cmd("installed", "manual")
+        self.assertEqual(recs, [["installed", "manual", "1", "store"]])
+        # A package the installation put in stays the system's.
+        rc, recs, _ = self.run_cmd("store-install", "sysx", root=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("part of the system", recs[0][1])
 
     def test_bundle_install_options_come_before_the_names(self):
         rc, _, err = self.run_cmd("install", "newapp2", root=True)

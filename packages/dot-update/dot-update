@@ -17,6 +17,11 @@
 # version comes along); the store installs, updates and removes them one at a time:
 #
 #   dot-update store-installed    the applications installed from the store
+#   dot-update installed NAME...  which of these packages are installed, and how:
+#                                 store (from the store), user (installed by hand and
+#                                 needed by nothing else, and not one the installation
+#                                 put in, listed in /var/lib/dot/system-packages:
+#                                 store-install adopts it) or system (part of Dot)
 #   dot-update store-list [--refresh]
 #                                 updates of store applications, each one ready or
 #                                 waiting for a system update
@@ -50,6 +55,7 @@
 #   error    TEXT                       the package manager's message
 #   cancelled                           stopped on request (exit status 130)
 #   app      NAME  VERSION              a store application (store-installed)
+#   installed NAME VERSION store|user|system   (installed)
 #   state    NAME  ready|system         store-list: can update now, or waits for
 #                                       a system update
 #   also     NAME                       list: a store application a system update
@@ -67,6 +73,8 @@ pacman=${DOT_UPDATE_PACMAN:-/usr/local/bin/pacman}
 # wrapper that opens the locked system is not needed.
 query=${DOT_UPDATE_PACMAN:-/usr/bin/pacman}
 store_file=${DOT_UPDATE_STORE_FILE:-/var/lib/dot/store/installed}
+# The packages the installation put in explicitly (dot-install writes it): never `user`.
+system_file=${DOT_UPDATE_SYSTEM_FILE:-/var/lib/dot/system-packages}
 
 one_line() { printf '%s' "$1" | tr '\t\r\n' '   '; }
 emit() { printf '%s\t%s\n' "$1" "$(one_line "$2")"; }
@@ -113,17 +121,21 @@ lists_for() {
 
 # --- what belongs to the store
 
-declare -A INSTALLED=() REASON=() REQBY=() STORE=() OWNED=()
+declare -A INSTALLED=() VERSION=() REASON=() REQBY=() STORE=() OWNED=() BASE=()
 
 load_local() {
   local line name=
   while IFS= read -r line; do
     case $line in
       'Name '*:*) name=${line#*: }; INSTALLED[$name]=1 ;;
+      'Version '*:*) VERSION[$name]=${line#*: } ;;
       'Install Reason '*:*) [[ $line == *Explicitly* ]] && REASON[$name]=explicit || REASON[$name]=dep ;;
       'Required By '*:*) local v=${line#*: }; [[ $v == None ]] && v=; REQBY[$name]=$v ;;
     esac
   done < <("$query" -Qi 2>/dev/null)
+  if [[ -r $system_file ]]; then
+    while IFS= read -r name; do [[ -n $name ]] && BASE[$name]=1; done < "$system_file"
+  fi
   if [[ -r $store_file ]]; then
     while IFS= read -r name; do
       [[ -n $name && -n ${INSTALLED[$name]:-} ]] && STORE[$name]=1
@@ -277,6 +289,24 @@ store_check() {
   return 0
 }
 
+# store, user or system, for an installed package.
+origin_of() {
+  local n=$1
+  if [[ -n ${STORE[$n]:-} ]]; then echo store
+  elif [[ ${REASON[$n]:-} == explicit && -z ${REQBY[$n]:-} && -z ${BASE[$n]:-} ]]; then echo user
+  else echo system
+  fi
+}
+
+cmd_installed() {
+  load_local
+  local n
+  for n in "$@"; do
+    [[ -n ${INSTALLED[$n]:-} ]] && printf 'installed\t%s\t%s\t%s\n' "$n" "${VERSION[$n]:-}" "$(origin_of "$n")"
+  done
+  return 0
+}
+
 cmd_store_installed() {
   load_local
   local n v
@@ -317,7 +347,11 @@ store_transaction() {
     emit error "$name is not an application from the store"; return 1
   fi
   if [[ $what == install && -n ${INSTALLED[$name]:-} ]]; then
-    [[ -n ${STORE[$name]:-} ]] || { emit error "$name is part of the system"; return 1; }
+    if [[ -z ${STORE[$name]:-} ]]; then
+      # Installed by hand and needed by nothing: the store takes it over as it is.
+      [[ $(origin_of "$name") == user ]] || { emit error "$name is part of the system"; return 1; }
+      store_add "$name"
+    fi
     emit status installed; return 0
   fi
   blocker=$(store_check "$name" /var/lib/pacman); rc=$?
@@ -366,6 +400,7 @@ case ${1:-} in
     (( ${#ignore[@]} )) && args+=(--ignore "$(IFS=,; echo "${ignore[*]}")")
     run_transaction "$eof" "${args[@]}" ;;
   store-installed) cmd_store_installed ;;
+  installed) shift; cmd_installed "$@" ;;
   store-list) shift; cmd_store_list "$@" ;;
   store-install|store-update)
     cmd=$1; shift; store_args "$@"
@@ -377,5 +412,5 @@ case ${1:-} in
     shift; eof=0; [[ ${1:-} == --cancel-on-eof ]] && { eof=1; shift; }
     [[ -n ${1:-} ]] || { echo "usage: dot-update install [--cancel-on-eof] NAME" >&2; exit 2; }
     run_transaction "$eof" -S --needed -- "$1" ;;
-  *) echo "usage: dot-update list [--refresh] | lookup NAME | apply | install NAME | store-installed | store-list [--refresh] | store-install NAME | store-update NAME | store-remove NAME" >&2; exit 2 ;;
+  *) echo "usage: dot-update list [--refresh] | lookup NAME | apply | install NAME | installed NAME... | store-installed | store-list [--refresh] | store-install NAME | store-update NAME | store-remove NAME" >&2; exit 2 ;;
 esac
