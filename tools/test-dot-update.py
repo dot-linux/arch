@@ -77,6 +77,8 @@ elif op == "-Qoq":
     if not owners:
         print(f"error: No package owns {targets()[0]}", file=sys.stderr); sys.exit(1)
     print(owners[0])
+elif op == "-Slq":
+    print("\n".join(n for n, p in sync.items() if p.get("repo") == args[1]))
 elif op == "-Si":
     for n in args[1:]:
         if n in sync:
@@ -150,7 +152,10 @@ def scenario():
     local["manual"]["files"] = ["/usr/share/applications/manual.desktop"]
     # Installed by hand too, but with no launcher: a command line tool stays the user's.
     local["tool"] = {"version": "1", "reason": "explicit", "files": ["/usr/bin/tool"]}
+    # One of Dot's own, installed by hand later: it stays with the system (Settings).
+    local["dot-extra"] = {"version": "1", "reason": "explicit", "files": ["/usr/share/applications/dot-extra.desktop"]}
     sync["libC"] = {"version": "1", "desc": "C"}
+    sync["dot-extra"] = {"version": "1", "desc": "Dot extra", "repo": "dot"}
     return {"local": local, "sync": sync}
 
 
@@ -354,8 +359,11 @@ class DotUpdate(unittest.TestCase):
         self.assertEqual(os.readlink(os.path.join(self.apps, "manual.desktop")), "/usr/share/applications/manual.desktop")
         # A link to a launcher no store application has goes; the user's own files stay.
         self.assertEqual(sorted(os.listdir(self.apps)), ["manual.desktop", "mine.desktop", "other.desktop"])
-        rc, recs, _ = self.run_cmd("installed", "manual", "tool")
-        self.assertEqual(recs, [["installed", "manual", "1", "store"], ["installed", "tool", "1", "user"]])
+        rc, recs, _ = self.run_cmd("installed", "manual", "tool", "dot-extra")
+        self.assertEqual(recs, [["installed", "manual", "1", "store"], ["installed", "tool", "1", "user"],
+                                ["installed", "dot-extra", "1", "system"]])
+        rc, recs, _ = self.run_cmd("store-install", "dot-extra", root=True)
+        self.assertEqual(rc, 1)
         # Then the store removes it like any other.
         rc, _, err = self.run_cmd("store-remove", "manual", root=True)
         self.assertEqual(rc, 0, err)

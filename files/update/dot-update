@@ -44,7 +44,7 @@
 #
 # store-sync runs after every pacman transaction, however it came: an application the
 # user installed outside the store (explicit, needed by nothing, not put in by the
-# installation, with a launcher that shows) becomes a store application, so that it is in
+# installation, not from Dot's own repository [dot], with a launcher that shows) becomes a store application, so that it is in
 # the Applications folder and the store updates and removes it; applications that are gone
 # leave the list and their links go. Before dot-install has written the system's list it
 # does nothing, so that the installation itself is never taken for the user's.
@@ -134,7 +134,7 @@ lists_for() {
 
 # --- what belongs to the store
 
-declare -A INSTALLED=() VERSION=() REASON=() REQBY=() STORE=() OWNED=() BASE=()
+declare -A INSTALLED=() VERSION=() REASON=() REQBY=() STORE=() OWNED=() BASE=() DOTREPO=()
 
 load_local() {
   local line name=
@@ -149,6 +149,8 @@ load_local() {
   if [[ -r $system_file ]]; then
     while IFS= read -r name; do [[ -n $name ]] && BASE[$name]=1; done < "$system_file"
   fi
+  # Dot's own packages update in Settings, however they were installed.
+  while IFS= read -r name; do [[ -n $name ]] && DOTREPO[$name]=1; done < <("$query" -Slq dot 2>/dev/null)
   if [[ -r $store_file ]]; then
     while IFS= read -r name; do
       [[ -n $name && -n ${INSTALLED[$name]:-} ]] && STORE[$name]=1
@@ -334,7 +336,7 @@ store_check() {
 origin_of() {
   local n=$1
   if [[ -n ${STORE[$n]:-} ]]; then echo store
-  elif [[ ${REASON[$n]:-} == explicit && -z ${REQBY[$n]:-} && -z ${BASE[$n]:-} ]]; then echo user
+  elif [[ ${REASON[$n]:-} == explicit && -z ${REQBY[$n]:-} && -z ${BASE[$n]:-} && -z ${DOTREPO[$n]:-} ]]; then echo user
   else echo system
   fi
 }
@@ -346,7 +348,7 @@ cmd_store_sync() {
   local n f link target
   local candidates=()
   for n in "${!INSTALLED[@]}"; do
-    [[ -z ${STORE[$n]:-} && ${REASON[$n]:-} == explicit && -z ${REQBY[$n]:-} && -z ${BASE[$n]:-} ]] && candidates+=("$n")
+    [[ -z ${STORE[$n]:-} && ${REASON[$n]:-} == explicit && -z ${REQBY[$n]:-} && -z ${BASE[$n]:-} && -z ${DOTREPO[$n]:-} ]] && candidates+=("$n")
   done
   if (( ${#candidates[@]} )); then
     while read -r n f; do
