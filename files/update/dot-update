@@ -36,7 +36,9 @@
 # the application itself or a store dependency. Otherwise they change nothing else and
 # end with `blocked` (exit status 3): Arch does not support partial upgrades, so that
 # application waits for Settings > Software Update. store-remove removes the application
-# and the dependencies nothing else needs, never a system package.
+# and the dependencies nothing else needs, never a system package. A store application's
+# launchers are linked into /Applications, the Applications folder of Files; the links go
+# with it.
 #
 # --cancel-on-eof: the caller cannot signal a root process, so it closes this
 # program's standard input to stop the transaction. That works while it is
@@ -75,6 +77,8 @@ query=${DOT_UPDATE_PACMAN:-/usr/bin/pacman}
 store_file=${DOT_UPDATE_STORE_FILE:-/var/lib/dot/store/installed}
 # The packages the installation put in explicitly (dot-install writes it): never `user`.
 system_file=${DOT_UPDATE_SYSTEM_FILE:-/var/lib/dot/system-packages}
+# Store applications show in the Applications folder as links to their launchers.
+applications_dir=${DOT_UPDATE_APPLICATIONS:-/Applications}
 
 one_line() { printf '%s' "$1" | tr '\t\r\n' '   '; }
 emit() { printf '%s\t%s\n' "$1" "$(one_line "$2")"; }
@@ -155,6 +159,32 @@ store_owned() {
     store_owned "$r" || { OWNED[$n]=0; return 1; }
   done
   OWNED[$n]=1
+}
+
+# The launchers a package installs, as pacman lists its files.
+launchers_of() {
+  "$query" -Qlq -- "$1" 2>/dev/null | grep -E '^/usr/share/applications/[^/]+\.desktop$'
+}
+
+# Links in the Applications folder to the package's launchers, except hidden ones.
+link_launchers() {
+  [[ -d $applications_dir ]] || return 0
+  local f
+  for f in $(launchers_of "$1"); do
+    grep -qE '^(NoDisplay|Hidden)=true' "$f" 2>/dev/null && continue
+    ln -sfn "$f" "$applications_dir/${f##*/}"
+  done
+  return 0
+}
+
+# Removes the links that point at these launchers.
+unlink_launchers() {
+  local f link
+  for f in "$@"; do
+    link=$applications_dir/${f##*/}
+    [[ -L $link && $(readlink "$link") == "$f" ]] && rm -f "$link"
+  done
+  return 0
 }
 
 store_add() {
@@ -351,6 +381,7 @@ store_transaction() {
       # Installed by hand and needed by nothing: the store takes it over as it is.
       [[ $(origin_of "$name") == user ]] || { emit error "$name is part of the system"; return 1; }
       store_add "$name"
+      link_launchers "$name"
     fi
     emit status installed; return 0
   fi
@@ -359,6 +390,7 @@ store_transaction() {
   (( rc == 0 )) || return 1
   run_transaction "$eof" -S --needed -- "$name" || return
   store_add "$name"
+  link_launchers "$name"
 }
 
 cmd_store_remove() {
@@ -370,8 +402,10 @@ cmd_store_remove() {
   for p in $plan; do
     store_owned "$p" || { emit blocked "$p"; return 3; }
   done
+  local launchers; launchers=$(launchers_of "$name")
   run_transaction "$eof" -Rs -- "$name" || return
   store_drop "$name"
+  unlink_launchers $launchers
 }
 
 # --cancel-on-eof, then the name.

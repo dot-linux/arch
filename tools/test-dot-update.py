@@ -66,6 +66,8 @@ elif op == "-Qu":
     lines = [f"{n} {local[n]['version']} -> {sync[n]['version']}" for n in names if outdated(n)]
     print("\n".join(lines))
     sys.exit(0 if lines else 1)
+elif op == "-Qlq":
+    print("\n".join(local.get(targets()[0], {}).get("files", [])))
 elif op == "-Si":
     for n in args[1:]:
         if n in sync:
@@ -102,7 +104,7 @@ elif op in ("-S", "-Su", "-Rs"):
         for n in [name] + sync[name].get("pulls", []):
             if n not in local or outdated(n):
                 local[n] = {"version": sync[n]["version"], "reason": "explicit" if n == name else "dep",
-                            "requires": sync[n].get("requires", [])}
+                            "requires": sync[n].get("requires", []), "files": sync[n].get("files", [])}
     elif op == "-Rs":
         name = targets()[0]
         for d in rs_plan(name):
@@ -133,7 +135,10 @@ def scenario():
     sync["libA"] = {"version": "2", "desc": "A"}
     sync["libsys"] = {"version": "2", "desc": "System library"}
     sync["newapp"] = {"version": "1", "desc": "New", "pulls": ["libB"]}
-    sync["newapp2"] = {"version": "1", "desc": "New two", "pulls": ["libC"], "requires": ["libC"]}
+    sync["newapp2"] = {"version": "1", "desc": "New two", "pulls": ["libC"], "requires": ["libC"],
+                       "files": ["/usr/bin/newapp2", "/usr/share/applications/org.example.NewApp.desktop",
+                                 "/usr/share/applications/org.example.NewApp.Helper.desktop"]}
+    local["manual"]["files"] = ["/usr/share/applications/manual.desktop"]
     sync["libC"] = {"version": "1", "desc": "C"}
     return {"local": local, "sync": sync}
 
@@ -148,6 +153,10 @@ class DotUpdate(unittest.TestCase):
         with open(self.system, "w") as f:
             f.write("sysx\nlibsys\n")
         self.pacman = os.path.join(self.tmp, "pacman")
+        self.apps = os.path.join(self.tmp, "Applications")
+        os.makedirs(self.apps)
+        # Someone else's link of the same name is left alone.
+        os.symlink("/elsewhere/other.desktop", os.path.join(self.apps, "other.desktop"))
         with open(self.pacman, "w") as f:
             f.write(FAKE_PACMAN)
         os.chmod(self.pacman, 0o755)
@@ -171,6 +180,7 @@ class DotUpdate(unittest.TestCase):
     def run_cmd(self, *args, root=False):
         env = dict(os.environ, DOT_UPDATE_PACMAN=self.pacman, DOT_UPDATE_STORE_FILE=self.store,
                    DOT_UPDATE_SYSTEM_FILE=self.system,
+                   DOT_UPDATE_APPLICATIONS=self.apps,
                    FAKE_STATE=self.state, FAKE_LOG=self.log, LC_ALL="C")
         cmd = (["unshare", "-r"] if root else []) + ["bash", DOT_UPDATE, *args]
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=60)
@@ -258,6 +268,21 @@ class DotUpdate(unittest.TestCase):
         self.assertNotIn("libC", self.read()["local"])
         with open(self.store) as f:
             self.assertNotIn("newapp2", f.read().split())
+
+    def test_store_applications_are_linked_into_applications(self):
+        rc, _, err = self.run_cmd("store-install", "newapp2", root=True)
+        self.assertEqual(rc, 0, err)
+        link = os.path.join(self.apps, "org.example.NewApp.desktop")
+        self.assertEqual(os.readlink(link), "/usr/share/applications/org.example.NewApp.desktop")
+        self.assertTrue(os.path.islink(os.path.join(self.apps, "org.example.NewApp.Helper.desktop")))
+        rc, _, err = self.run_cmd("store-remove", "newapp2", root=True)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(sorted(os.listdir(self.apps)), ["other.desktop"])
+
+    def test_an_adopted_application_is_linked_too(self):
+        rc, _, err = self.run_cmd("store-install", "manual", root=True)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(os.readlink(os.path.join(self.apps, "manual.desktop")), "/usr/share/applications/manual.desktop")
 
     def test_store_install_of_a_system_package_is_refused(self):
         rc, recs, _ = self.run_cmd("store-install", "sysx", root=True)
