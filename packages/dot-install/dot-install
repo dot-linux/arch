@@ -211,12 +211,18 @@ step "configuring" 75
   echo "tmpfs /Volumes tmpfs mode=1777,nosuid,nodev 0 0"
 } > "$root/etc/fstab"
 
-# The installed system gets the repository too, with the same mirrors.
+# The installed system gets the repository too, with the same mirrors, and the store's
+# repository of developers' packages (dot-linux-apps/packages: the Craft Apps), which the
+# installation itself does not use.
 cat >> "$root/etc/pacman.conf" <<CONF
 
 [dot]
 SigLevel = Optional TrustAll
 Server = $repo
+
+[dot-apps]
+SigLevel = Optional TrustAll
+Server = https://github.com/dot-linux-apps/packages/releases/download/dot-apps
 CONF
 
 echo "$hostname" > "$root/etc/hostname"
