@@ -68,6 +68,15 @@ elif op == "-Qu":
     sys.exit(0 if lines else 1)
 elif op == "-Qlq":
     print("\n".join(local.get(targets()[0], {}).get("files", [])))
+elif op == "-Ql":
+    for n in targets():
+        for path in local.get(n, {}).get("files", []):
+            print(n, path)
+elif op == "-Qoq":
+    owners = [n for n, p in local.items() if targets()[0] in p.get("files", [])]
+    if not owners:
+        print(f"error: No package owns {targets()[0]}", file=sys.stderr); sys.exit(1)
+    print(owners[0])
 elif op == "-Si":
     for n in args[1:]:
         if n in sync:
@@ -139,6 +148,8 @@ def scenario():
                        "files": ["/usr/bin/newapp2", "/usr/share/applications/org.example.NewApp.desktop",
                                  "/usr/share/applications/org.example.NewApp.Helper.desktop"]}
     local["manual"]["files"] = ["/usr/share/applications/manual.desktop"]
+    # Installed by hand too, but with no launcher: a command line tool stays the user's.
+    local["tool"] = {"version": "1", "reason": "explicit", "files": ["/usr/bin/tool"]}
     sync["libC"] = {"version": "1", "desc": "C"}
     return {"local": local, "sync": sync}
 
@@ -330,6 +341,52 @@ class DotUpdate(unittest.TestCase):
         rc, recs, _ = self.run_cmd("store-install", "sysx", root=True)
         self.assertEqual(rc, 1)
         self.assertIn("part of the system", recs[0][1])
+
+    def test_store_sync_takes_over_applications_installed_by_hand(self):
+        os.symlink("/usr/share/applications/removed.desktop", os.path.join(self.apps, "removed.desktop"))
+        with open(os.path.join(self.apps, "mine.desktop"), "w") as f:
+            f.write("[Desktop Entry]\n")
+        rc, recs, err = self.run_cmd("store-sync", root=True)
+        self.assertEqual((rc, recs), (0, []), err)
+        with open(self.store) as f:
+            # gone is not installed; tool has no launcher; sysx and libB are the system's.
+            self.assertEqual(f.read().split(), ["app", "app2", "manual"])
+        self.assertEqual(os.readlink(os.path.join(self.apps, "manual.desktop")), "/usr/share/applications/manual.desktop")
+        # A link to a launcher no store application has goes; the user's own files stay.
+        self.assertEqual(sorted(os.listdir(self.apps)), ["manual.desktop", "mine.desktop", "other.desktop"])
+        rc, recs, _ = self.run_cmd("installed", "manual", "tool")
+        self.assertEqual(recs, [["installed", "manual", "1", "store"], ["installed", "tool", "1", "user"]])
+        # Then the store removes it like any other.
+        rc, _, err = self.run_cmd("store-remove", "manual", root=True)
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn("manual.desktop", os.listdir(self.apps))
+
+    def test_store_sync_waits_for_the_installation(self):
+        os.remove(self.system)
+        rc, _, err = self.run_cmd("store-sync", root=True)
+        self.assertEqual(rc, 0, err)
+        with open(self.store) as f:
+            self.assertEqual(f.read().split(), ["app", "app2", "gone"])
+        self.assertEqual(sorted(os.listdir(self.apps)), ["other.desktop"])
+
+    def test_store_sync_drops_what_pacman_removed(self):
+        self.run_cmd("store-sync", root=True)
+        st = self.read()
+        del st["local"]["manual"]
+        self.write(st)
+        rc, _, err = self.run_cmd("store-sync", root=True)
+        self.assertEqual(rc, 0, err)
+        with open(self.store) as f:
+            self.assertEqual(f.read().split(), ["app", "app2"])
+        self.assertEqual(sorted(os.listdir(self.apps)), ["other.desktop"])
+
+    def test_owner_of_a_launcher(self):
+        link = os.path.join(self.tmp, "manual.desktop")
+        os.symlink("/usr/share/applications/manual.desktop", link)
+        rc, recs, err = self.run_cmd("owner", "/usr/share/applications/manual.desktop")
+        self.assertEqual((rc, recs), (0, [["installed", "manual", "1", "user"]]), err)
+        rc, recs, _ = self.run_cmd("owner", "/usr/share/applications/nobody.desktop")
+        self.assertEqual((rc, recs), (0, []))
 
     def test_bundle_install_options_come_before_the_names(self):
         rc, _, err = self.run_cmd("install", "newapp2", root=True)

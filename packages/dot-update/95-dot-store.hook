@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+
+[Action]
+Description = Keeping the store's applications and the Applications folder up to date...
+When = PostTransaction
+Exec = /usr/bin/dot-update store-sync

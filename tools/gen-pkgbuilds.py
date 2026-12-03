@@ -238,7 +238,7 @@ package() {
 '''
         for n in names: extra_files[n] = open('files/immutable/' + n).read()
     elif kind == 'update':
-        names = ['dot-update', 'org.dot.update.policy']
+        names = ['dot-update', 'org.dot.update.policy', '95-dot-store.hook']
         s = HEAD + f"pkgname={name}\npkgver=1.0\npkgrel=1\npkgdesc='{d['desc']}'\narch=(any)\nurl='{ORG}/arch'\nlicense=('{BSD}')\n"
         s += arr('depends', d['depends']) + "options=('!debug')\n"
         s += f"source=({' '.join(names)})\nsha256sums=({' '.join(chr(39) + 'SKIP' + chr(39) for _ in names)})\n"
@@ -246,6 +246,7 @@ package() {
 package() {
   install -Dm755 dot-update -t "$pkgdir/usr/bin"
   install -Dm644 org.dot.update.policy -t "$pkgdir/usr/share/polkit-1/actions"
+  install -Dm644 95-dot-store.hook -t "$pkgdir/usr/share/libalpm/hooks"
 }
 '''
         for n in names: extra_files[n] = open('files/update/' + n).read()

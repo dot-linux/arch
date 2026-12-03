@@ -8,12 +8,13 @@ url='https://github.com/dot-linux/arch'
 license=('BSD-3-Clause')
 depends=('pacman' 'pacman-contrib' 'polkit')
 options=('!debug')
-source=(dot-update org.dot.update.policy)
-sha256sums=('SKIP' 'SKIP')
+source=(dot-update org.dot.update.policy 95-dot-store.hook)
+sha256sums=('SKIP' 'SKIP' 'SKIP')
 
 package() {
   install -Dm755 dot-update -t "$pkgdir/usr/bin"
   install -Dm644 org.dot.update.policy -t "$pkgdir/usr/share/polkit-1/actions"
+  install -Dm644 95-dot-store.hook -t "$pkgdir/usr/share/libalpm/hooks"
 }
 
 pkgver() {
